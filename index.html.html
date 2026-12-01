@@ -1,0 +1,3956 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AI 撲克遊戲島｜六大經典撲克與數學桌遊大冒險</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ocean-top: #0ea5e9;
+      --ocean-mid: #0284c7;
+      --ocean-bot: #0369a1;
+      --sand-light: #fef3c7;
+      --sand-dark: #f59e0b;
+      --wood-light: #d97706;
+      --wood-mid: #b45309;
+      --wood-dark: #78350f;
+      --card-red: #dc2626;
+      --card-black: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Fredoka', sans-serif;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 45%, #0284c7 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Animated ocean waves & floating clouds */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes floatIsland {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-6px) scale(1.01); }
+    }
+    @keyframes driftCloud {
+      0% { transform: translateX(-12%); }
+      100% { transform: translateX(112%); }
+    }
+    @keyframes waveShift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.75) translateY(10px); }
+      70% { transform: scale(1.05) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7), 0 6px 14px rgba(0,0,0,0.22); }
+      50% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0), 0 8px 18px rgba(0,0,0,0.28); }
+    }
+    @keyframes slapPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75), 0 10px 25px rgba(185, 28, 28, 0.45); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 18px rgba(239, 68, 68, 0), 0 14px 32px rgba(185, 28, 28, 0.6); }
+    }
+    @keyframes cardDeal {
+      0% { opacity: 0; transform: translateY(-30px) scale(0.8) rotate(-6deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0.7; }
+    }
+
+    .animate-float-slow { animation: floatSlow 4s ease-in-out infinite; }
+    .animate-island { animation: floatIsland 4.5s ease-in-out infinite; }
+    .animate-pop { animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-card { animation: cardDeal 0.28s ease-out forwards; }
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+    .animate-slap-active { animation: slapPulse 0.8s ease-in-out infinite; }
+
+    /* Tactile Wooden & Arcade Buttons */
+    .wood-btn {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 60%, #b45309 100%);
+      border: 3px solid #78350f;
+      box-shadow: 0 4px 0 #78350f, 0 6px 12px rgba(0, 0, 0, 0.25), inset 0 2px 1px rgba(255, 255, 255, 0.45);
+      color: #fffbeb;
+      text-shadow: 0 1px 2px rgba(120, 53, 15, 0.85);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .wood-btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .wood-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #78350f, inset 0 2px 2px rgba(0,0,0,0.2); }
+    .wood-btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.4); }
+
+    .arcade-btn {
+      border: 3px solid rgba(0,0,0,0.25);
+      box-shadow: 0 5px 0 rgba(0,0,0,0.28), 0 8px 16px rgba(0,0,0,0.2), inset 0 2px 1px rgba(255,255,255,0.4);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .arcade-btn:hover:not(:disabled) { filter: brightness(1.06); transform: translateY(-1px); }
+    .arcade-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.28); }
+    .arcade-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    /* Island Map Node Cards */
+    .island-node {
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+      cursor: pointer;
+    }
+    .island-node:hover {
+      transform: translateY(-8px) scale(1.04);
+      filter: drop-shadow(0 16px 20px rgba(3, 105, 161, 0.4));
+    }
+    .island-node:active {
+      transform: translateY(-2px) scale(0.98);
+    }
+
+    /* Unified High-Contrast Playing Card System */
+    .p-card {
+      position: relative;
+      width: clamp(54px, 11.5vw, 80px);
+      height: clamp(78px, 16.5vw, 114px);
+      background: linear-gradient(160deg, #ffffff 0%, #f8fafc 100%);
+      border-radius: 12px;
+      border: 2.5px solid #cbd5e1;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.22), inset 0 1px 0 #ffffff;
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+      font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .p-card.card-sm {
+      width: clamp(44px, 9vw, 62px);
+      height: clamp(64px, 13vw, 88px);
+      border-radius: 9px;
+      padding: 3px 4px;
+    }
+    .p-card.card-lg {
+      width: clamp(74px, 16vw, 104px);
+      height: clamp(108px, 23vw, 148px);
+      border-radius: 14px;
+      padding: 6px 8px;
+    }
+    .p-card.red { color: var(--card-red); }
+    .p-card.black { color: var(--card-black); }
+
+    .p-card .c-corner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 0.95;
+      font-weight: 800;
+      width: fit-content;
+    }
+    .p-card .c-rank { font-size: clamp(14px, 3vw, 21px); letter-spacing: -0.5px; }
+    .p-card .c-suit-sm { font-size: clamp(11px, 2.3vw, 15px); }
+    .p-card .c-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(24px, 5vw, 38px);
+      pointer-events: none;
+    }
+    .p-card.card-sm .c-rank { font-size: clamp(12px, 2.5vw, 16px); }
+    .p-card.card-sm .c-suit-sm { font-size: clamp(9px, 2vw, 12px); }
+    .p-card.card-sm .c-center { font-size: clamp(18px, 4vw, 26px); }
+    .p-card.card-lg .c-rank { font-size: clamp(20px, 4vw, 28px); }
+    .p-card.card-lg .c-suit-sm { font-size: clamp(15px, 3vw, 20px); }
+    .p-card.card-lg .c-center { font-size: clamp(34px, 7vw, 52px); }
+
+    .p-card .c-corner-bot {
+      align-self: flex-end;
+      transform: rotate(180deg);
+    }
+
+    /* Card special tags (Pig, Sheep, Double, Wildcard, Points) */
+    .c-badge {
+      position: absolute;
+      top: -8px;
+      right: -6px;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+      border: 1.5px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      white-space: nowrap;
+      z-index: 5;
+      pointer-events: none;
+      line-height: 1.25;
+    }
+
+    /* Card Back */
+    .p-card.card-back {
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 50%, #0c4a6e 100%);
+      border: 2.5px solid #fef3c7;
+      cursor: default;
+    }
+    .p-card.card-back::after {
+      content: "🌴";
+      position: absolute;
+      inset: 5px;
+      border-radius: 7px;
+      border: 2px dashed rgba(254, 243, 199, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(18px, 4vw, 28px);
+      background: repeating-linear-gradient(45deg, rgba(255,255,255,0.06), rgba(255,255,255,0.06) 6px, transparent 6px, transparent 12px);
+    }
+
+    /* Card interactive states */
+    .p-card.playable {
+      border-color: #22c55e;
+      animation: pulseGlow 1.8s infinite;
+    }
+    .p-card.playable:hover {
+      transform: translateY(-14px) scale(1.05);
+      z-index: 30 !important;
+    }
+    .p-card.selectable:hover {
+      transform: translateY(-10px) scale(1.04);
+      z-index: 30 !important;
+    }
+    .p-card.selected {
+      transform: translateY(-20px) scale(1.06) !important;
+      border-color: #f59e0b !important;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.6), 0 14px 22px rgba(0,0,0,0.32) !important;
+      z-index: 40 !important;
+      animation: none !important;
+    }
+    .p-card.disabled {
+      opacity: 0.48;
+      filter: saturate(0.6);
+      cursor: not-allowed;
+      transform: none !important;
+    }
+    .p-card.highlight-target {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.7), 0 8px 18px rgba(0,0,0,0.28) !important;
+      transform: translateY(-8px) scale(1.05);
+      z-index: 25;
+    }
+
+    /* Fanning overlap for player hand on mobile & desktop */
+    .hand-row {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      flex-wrap: nowrap;
+      padding: 24px 12px 10px 12px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hand-row::-webkit-scrollbar { display: none; }
+    .hand-row .p-card + .p-card {
+      margin-left: clamp(-24px, -3.2vw, -8px);
+    }
+    .hand-row.spread-hand .p-card + .p-card {
+      margin-left: clamp(2px, 1vw, 8px);
+    }
+
+    /* Speech Bubble */
+    .speech-bubble {
+      position: relative;
+      background: #ffffff;
+      border: 2.5px solid #0284c7;
+      border-radius: 14px;
+      padding: 5px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+      max-width: 190px;
+      z-index: 45;
+      animation: popIn 0.25s ease-out forwards;
+      pointer-events: none;
+    }
+
+    /* Felt table surface inside games */
+    .table-felt {
+      background: radial-gradient(ellipse at center, #15803d 0%, #166534 65%, #14532d 100%);
+      border: 6px solid #92400e;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.35), 0 12px 28px rgba(0,0,0,0.28);
+    }
+
+    /* Custom Scrollbar for modals */
+    .custom-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #fef3c7; border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #d97706; border-radius: 8px; }
+
+    /* Sevens row slot */
+    .seven-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 36px;
+      border-radius: 7px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 2px solid transparent;
+      transition: all 0.2s ease;
+    }
+    @media (min-width: 640px) {
+      .seven-pill { min-width: 36px; height: 46px; font-size: 15px; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Decorative Drifting Clouds Background -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden z-0" aria-hidden="true">
+    <svg class="absolute top-6 left-0 w-44 opacity-50" style="animation: driftCloud 55s linear infinite;" viewBox="0 0 200 80">
+      <path fill="#ffffff" d="M30,65 C15,65 5,55 10,42 C12,35 20,30 28,31 C33,15 52,8 70,15 C82,6 105,6 116,18 C132,14 150,24 153,40 C166,42 174,54 166,64 C162,68 152,68 145,68 L35,68 Z"/>
+    </svg>
+    <svg class="absolute top-24 left-0 w-36 opacity-35" style="animation: driftCloud 75s linear infinite; animation-delay: -28s;" viewBox="0 0 200 80">
+      <path fill="#ffffff" d="M30,65 C15,65 5,55 10,42 C12,35 20,30 28,31 C33,15 52,8 70,15 C82,6 105,6 116,18 C132,14 150,24 153,40 C166,42 174,54 166,64 C162,68 152,68 145,68 L35,68 Z"/>
+    </svg>
+    <!-- Animated bottom sea waves -->
+    <div class="absolute bottom-0 left-0 w-[200%] h-20 opacity-25 flex" style="animation: waveShift 16s linear infinite;">
+      <svg class="w-1/2 h-full" preserveAspectRatio="none" viewBox="0 0 1200 120">
+        <path fill="#e0f2fe" d="M0,40 C150,90 350,0 600,50 C850,100 1050,10 1200,40 L1200,120 L0,120 Z"/>
+      </svg>
+      <svg class="w-1/2 h-full" preserveAspectRatio="none" viewBox="0 0 1200 120">
+        <path fill="#e0f2fe" d="M0,40 C150,90 350,0 600,50 C850,100 1050,10 1200,40 L1200,120 L0,120 Z"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-[92%] max-w-md"></div>
+
+  <!-- Confetti Container -->
+  <div id="confetti-layer" class="fixed inset-0 pointer-events-none z-[95] overflow-hidden"></div>
+
+  <!-- =========================================================
+       VIEW 1: MAIN ISLAND LOBBY MAP
+       ========================================================= -->
+  <div id="lobby-view" class="relative z-10 flex-1 flex flex-col w-full max-w-6xl mx-auto px-3 sm:px-5 py-4">
+    <!-- Top Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-amber-50/95 backdrop-blur border-4 border-amber-700 rounded-3xl px-4 py-3 shadow-xl mb-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 border-3 border-amber-800 flex items-center justify-center text-3xl shadow-md">
+          🏝️
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-3xl font-black text-amber-950 tracking-tight leading-tight">AI 撲克遊戲島</h1>
+          <p class="text-xs sm:text-sm font-bold text-amber-700">六大經典撲克 × 數學益智大冒險</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Total Stars Pill -->
+        <div class="flex items-center gap-1.5 bg-amber-200/90 border-2 border-amber-600 rounded-2xl px-3 py-1.5 shadow-inner">
+          <span class="text-xl">⭐</span>
+          <span class="text-base sm:text-lg font-black text-amber-950" id="lobby-total-stars">0 / 18</span>
+        </div>
+
+        <button onclick="App.toggleSound()" id="lobby-sound-btn" class="wood-btn rounded-2xl px-3 py-2 text-sm sm:text-base font-bold flex items-center gap-1.5" title="音效開關">
+          <span id="lobby-sound-icon">🔊</span>
+          <span class="hidden sm:inline">音效</span>
+        </button>
+
+        <button onclick="App.openCharactersModal()" class="wood-btn rounded-2xl px-3 py-2 text-sm sm:text-base font-bold flex items-center gap-1.5">
+          <span>🦉</span>
+          <span>AI 島民</span>
+        </button>
+
+        <button onclick="App.openAllRulesModal()" class="wood-btn rounded-2xl px-3 py-2 text-sm sm:text-base font-bold flex items-center gap-1.5">
+          <span>📜</span>
+          <span>規則總覽</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Welcome & Island Companion Banner -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-white/90 backdrop-blur border-3 border-sky-700/40 rounded-3xl px-4 py-3 mb-5 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div class="flex -space-x-2" id="lobby-mini-avatars"></div>
+        <div class="text-sm sm:text-base font-bold text-slate-800">
+          <span class="text-sky-700 font-black">歡迎登島！</span> 點選下方任一座冒險島嶼，與小智、阿寶、莉莉展開熱血牌局，收集 18 顆冒險星星吧！
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="text-xs sm:text-sm font-bold text-slate-600">AI 速度：</span>
+        <div class="inline-flex rounded-xl bg-sky-100 p-1 border-2 border-sky-300" id="lobby-speed-group">
+          <button onclick="App.setSpeed('slow')" data-speed="slow" class="speed-opt px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold">慢</button>
+          <button onclick="App.setSpeed('medium')" data-speed="medium" class="speed-opt px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold">中</button>
+          <button onclick="App.setSpeed('fast')" data-speed="fast" class="speed-opt px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold">快</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Adventure Island World Map Stage -->
+    <main class="relative flex-1 bg-gradient-to-b from-sky-300/45 via-cyan-400/35 to-sky-600/45 border-4 border-white/60 rounded-[2rem] p-4 sm:p-7 shadow-2xl overflow-hidden">
+      <!-- Decorative Sun & Compass SVG -->
+      <div class="hidden md:block absolute top-4 right-5 pointer-events-none opacity-85 animate-float-slow">
+        <svg width="72" height="72" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="18" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+          <g stroke="#fde047" stroke-width="4" stroke-linecap="round">
+            <line x1="40" y1="8" x2="40" y2="16"/><line x1="40" y1="64" x2="40" y2="72"/>
+            <line x1="8" y1="40" x2="16" y2="40"/><line x1="64" y1="40" x2="72" y2="40"/>
+            <line x1="17" y1="17" x2="23" y2="23"/><line x1="57" y1="57" x2="63" y2="63"/>
+            <line x1="63" y1="17" x2="57" y2="23"/><line x1="23" y1="57" x2="17" y2="63"/>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Dashed Adventure Sea Route SVG (Desktop Decorative Overlay) -->
+      <svg class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none opacity-65" viewBox="0 0 1000 580" preserveAspectRatio="none">
+        <path d="M 180 155 Q 350 95, 500 155 T 820 155 Q 890 280, 820 420 T 500 420 Q 330 475, 180 420"
+              fill="none" stroke="#fef3c7" stroke-width="6" stroke-dasharray="14 14" stroke-linecap="round"/>
+      </svg>
+
+      <!-- 6 Island Stations Grid -->
+      <div id="island-grid" class="relative z-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </main>
+
+    <footer class="text-center text-sky-50 text-xs sm:text-sm font-bold mt-4 drop-shadow">
+      🌴 AI 撲克遊戲島 — 支援觸控與滑鼠操作・所有通關紀錄自動保存在本機瀏覽器中
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       VIEW 2: ACTIVE GAME ARENA SHELL
+       ========================================================= -->
+  <div id="game-view" class="hidden relative z-10 flex-1 flex flex-col w-full max-w-6xl mx-auto px-2 sm:px-4 py-2 sm:py-3">
+    <!-- Top Game HUD -->
+    <header class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/95 backdrop-blur border-3 border-amber-700 rounded-2xl px-3 py-2 shadow-lg mb-2">
+      <div class="flex items-center gap-2">
+        <button onclick="App.backToLobby()" class="wood-btn rounded-xl px-3 py-1.5 text-sm sm:text-base font-bold flex items-center gap-1">
+          <span>🗺️</span>
+          <span>返回地圖</span>
+        </button>
+        <div>
+          <h2 id="game-hud-title" class="text-base sm:text-xl font-black text-amber-950 leading-tight">遊戲名稱</h2>
+          <div id="game-hud-sub" class="text-xs font-bold text-amber-700">準備開始</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="inline-flex items-center rounded-xl bg-amber-100 p-0.5 border-2 border-amber-400">
+          <span class="text-xs font-bold text-amber-900 px-1.5 hidden sm:inline">速度</span>
+          <button onclick="App.setSpeed('slow')" data-speed="slow" class="speed-opt px-2 py-1 rounded-lg text-xs font-bold">慢</button>
+          <button onclick="App.setSpeed('medium')" data-speed="medium" class="speed-opt px-2 py-1 rounded-lg text-xs font-bold">中</button>
+          <button onclick="App.setSpeed('fast')" data-speed="fast" class="speed-opt px-2 py-1 rounded-lg text-xs font-bold">快</button>
+        </div>
+
+        <button onclick="App.openCurrentGameRules()" class="arcade-btn bg-sky-500 text-white rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold">
+          📖 規則
+        </button>
+        <button onclick="App.restartCurrentGame()" class="arcade-btn bg-emerald-500 text-white rounded-xl px-2.5 py-1.5 text-xs sm:text-sm font-bold">
+          🔄 重玩
+        </button>
+        <button onclick="App.toggleSound()" id="game-sound-btn" class="arcade-btn bg-amber-500 text-white rounded-xl px-2.5 py-1.5 text-sm font-bold" title="音效開關">
+          <span id="game-sound-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Turn Status Banner -->
+    <div id="turn-banner" class="bg-gradient-to-r from-indigo-600 via-sky-600 to-indigo-600 text-white text-center font-black text-sm sm:text-lg py-2 px-4 rounded-2xl border-2 border-white/60 shadow-md mb-2 transition-all">
+      準備發牌...
+    </div>
+
+    <!-- Main Dynamic Game Container -->
+    <div id="game-stage" class="flex-1 flex flex-col">
+      <!-- Each game renders its responsive table, AI seats, controls, and player hand here -->
+    </div>
+  </div>
+
+  <!-- =========================================================
+       UNIVERSAL MODAL OVERLAY (No alert/confirm!)
+       ========================================================= -->
+  <div id="modal-overlay" class="hidden fixed inset-0 z-[90] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div id="modal-box" class="bg-amber-50 border-4 border-amber-700 rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl animate-pop overflow-hidden">
+      <div class="flex items-center justify-between bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-3.5 border-b-4 border-amber-700">
+        <h3 id="modal-title" class="text-xl sm:text-2xl font-black text-white drop-shadow">標題</h3>
+        <button onclick="App.closeModal()" class="w-9 h-9 rounded-full bg-amber-900/40 hover:bg-amber-900/70 text-white font-black text-xl flex items-center justify-center transition">✕</button>
+      </div>
+      <div id="modal-body" class="p-4 sm:p-6 overflow-y-auto custom-scroll text-slate-800 space-y-4"></div>
+      <div id="modal-footer" class="px-5 py-3 bg-amber-100/90 border-t-2 border-amber-300 flex flex-wrap justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+  /* ============================================================================
+     1. SOUND ENGINE (Web Audio API - Zero External Audio Files)
+     ============================================================================ */
+  const SoundFX = (() => {
+    let ctx = null;
+    let muted = localStorage.getItem('poker_island_muted') === '1';
+
+    function ensureCtx() {
+      if (muted) return null;
+      if (!ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) ctx = new AudioCtx();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.16, delay = 0) {
+      const c = ensureCtx();
+      if (!c) return;
+      try {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, c.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(vol, c.currentTime + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(c.currentTime + delay);
+        osc.stop(c.currentTime + delay + duration + 0.02);
+      } catch (e) {}
+    }
+
+    return {
+      isMuted: () => muted,
+      toggle() {
+        muted = !muted;
+        localStorage.setItem('poker_island_muted', muted ? '1' : '0');
+        if (!muted) this.click();
+        return muted;
+      },
+      click() { playTone(560, 0.07, 'triangle', 0.12); },
+      cardPlay() {
+        playTone(320, 0.06, 'triangle', 0.14);
+        playTone(480, 0.05, 'sine', 0.1, 0.03);
+      },
+      cardDeal() { playTone(680, 0.04, 'sine', 0.08); },
+      slap() {
+        playTone(150, 0.14, 'square', 0.2);
+        playTone(620, 0.12, 'triangle', 0.18, 0.03);
+      },
+      success() {
+        playTone(523.25, 0.12, 'triangle', 0.16, 0);
+        playTone(659.25, 0.12, 'triangle', 0.16, 0.09);
+        playTone(783.99, 0.16, 'triangle', 0.18, 0.18);
+        playTone(1046.5, 0.25, 'sine', 0.2, 0.27);
+      },
+      fail() {
+        playTone(300, 0.16, 'sawtooth', 0.13, 0);
+        playTone(220, 0.28, 'sawtooth', 0.13, 0.14);
+      },
+      tick() { playTone(880, 0.04, 'sine', 0.06); },
+      reveal() {
+        playTone(392, 0.1, 'triangle', 0.15, 0);
+        playTone(466, 0.1, 'triangle', 0.15, 0.1);
+        playTone(587, 0.22, 'triangle', 0.18, 0.2);
+      },
+      fanfare() {
+        const notes = [523, 659, 784, 1046, 784, 1046];
+        const times = [0, 0.11, 0.22, 0.34, 0.5, 0.62];
+        notes.forEach((n, i) => playTone(n, i === 5 ? 0.45 : 0.14, 'triangle', 0.18, times[i]));
+      }
+    };
+  })();
+
+  /* ============================================================================
+     2. CENTRALIZED TIMER MANAGER (Prevents Ghost AI Moves & Deadlocks)
+     ============================================================================ */
+  const TimerMgr = (() => {
+    const timeouts = new Set();
+    const intervals = new Set();
+    return {
+      after(fn, ms) {
+        const id = setTimeout(() => {
+          timeouts.delete(id);
+          fn();
+        }, ms);
+        timeouts.add(id);
+        return id;
+      },
+      every(fn, ms) {
+        const id = setInterval(fn, ms);
+        intervals.add(id);
+        return id;
+      },
+      clearTimeout(id) {
+        clearTimeout(id);
+        timeouts.delete(id);
+      },
+      clearInterval(id) {
+        clearInterval(id);
+        intervals.delete(id);
+      },
+      clearAll() {
+        timeouts.forEach(id => clearTimeout(id));
+        intervals.forEach(id => clearInterval(id));
+        timeouts.clear();
+        intervals.clear();
+      }
+    };
+  })();
+
+  /* ============================================================================
+     3. LOCAL STORAGE PROGRESS MANAGER
+     ============================================================================ */
+  const StorageMgr = (() => {
+    const KEY = 'ai_poker_island_save_v1';
+    function load() {
+      try {
+        const raw = localStorage.getItem(KEY);
+        return raw ? JSON.parse(raw) : { games: {} };
+      } catch (e) { return { games: {} }; }
+    }
+    function save(data) {
+      try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    }
+    return {
+      getGameStats(gameId) {
+        const d = load();
+        return d.games[gameId] || { stars: 0, wins: 0, bestText: '尚未挑戰' };
+      },
+      recordResult(gameId, { won, stars = 0, bestText = '' }) {
+        const d = load();
+        const cur = d.games[gameId] || { stars: 0, wins: 0, bestText: '尚未挑戰' };
+        if (won) cur.wins += 1;
+        if (stars > cur.stars) cur.stars = Math.min(3, stars);
+        if (bestText) cur.bestText = bestText;
+        d.games[gameId] = cur;
+        save(d);
+      },
+      getTotalStars() {
+        const d = load();
+        return Object.values(d.games).reduce((acc, g) => acc + (g.stars || 0), 0);
+      }
+    };
+  })();
+
+  /* ============================================================================
+     4. AI ISLAND CHARACTERS (SVG Avatars + Personalities)
+     ============================================================================ */
+  const AI_CHARACTERS = [
+    {
+      id: 'you',
+      name: '你（冒險家）',
+      short: '你',
+      role: '海島挑戰者',
+      color: '#0284c7',
+      bg: '#e0f2fe',
+      svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="30" fill="#bae6fd"/><circle cx="32" cy="36" r="17" fill="#fde68a"/><path d="M14,26 C18,12 46,12 50,26 Z" fill="#ef4444"/><rect x="10" y="23" width="44" height="5" rx="2.5" fill="#dc2626"/><circle cx="26" cy="35" r="2.6" fill="#0f172a"/><circle cx="38" cy="35" r="2.6" fill="#0f172a"/><path d="M26,43 Q32,48 38,43" fill="none" stroke="#92400e" stroke-width="2.5" stroke-linecap="round"/></svg>`
+    },
+    {
+      id: 'owl',
+      name: '小智',
+      short: '小智',
+      role: '邏輯派貓頭鷹',
+      trait: '擅長心算因數與推理記牌，冷靜沉著的島嶼軍師！',
+      color: '#4f46e5',
+      bg: '#e0e7ff',
+      svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="30" fill="#c7d2fe"/><path d="M16,20 L22,10 L29,18 Z" fill="#6366f1"/><path d="M48,20 L42,10 L35,18 Z" fill="#6366f1"/><ellipse cx="32" cy="36" rx="20" ry="19" fill="#6366f1"/><ellipse cx="32" cy="41" rx="13" ry="12" fill="#e0e7ff"/><circle cx="24" cy="31" r="7.5" fill="#ffffff" stroke="#312e81" stroke-width="2"/><circle cx="40" cy="31" r="7.5" fill="#ffffff" stroke="#312e81" stroke-width="2"/><circle cx="24" cy="31" r="3.2" fill="#0f172a"/><circle cx="40" cy="31" r="3.2" fill="#0f172a"/><polygon points="32,34 28,40 36,40" fill="#f59e0b"/></svg>`
+    },
+    {
+      id: 'shiba',
+      name: '阿寶',
+      short: '阿寶',
+      role: '熱血柴犬',
+      trait: '衝勁十足、反應超快，最喜歡大膽出牌與熱血拍牌！',
+      color: '#d97706',
+      bg: '#fef3c7',
+      svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="30" fill="#fde68a"/><polygon points="14,28 19,10 29,21" fill="#d97706"/><polygon points="50,28 45,10 35,21" fill="#d97706"/><ellipse cx="32" cy="37" rx="20" ry="18" fill="#f59e0b"/><path d="M16,40 Q32,32 48,40 Q46,54 32,55 Q18,54 16,40 Z" fill="#fffbeb"/><circle cx="24" cy="34" r="2.8" fill="#0f172a"/><circle cx="40" cy="34" r="2.8" fill="#0f172a"/><ellipse cx="32" cy="40" rx="4" ry="3" fill="#0f172a"/><path d="M27,45 Q32,49 37,45" fill="none" stroke="#92400e" stroke-width="2.4" stroke-linecap="round"/><circle cx="19" cy="40" r="3" fill="#fca5a5" opacity="0.7"/><circle cx="45" cy="40" r="3" fill="#fca5a5" opacity="0.7"/></svg>`
+    },
+    {
+      id: 'fox',
+      name: '莉莉',
+      short: '莉莉',
+      role: '機靈狐狸',
+      trait: '心思細膩又會設下陷阱，吹牛與拱豬都是她的拿手好戲！',
+      color: '#e11d48',
+      bg: '#ffe4e6',
+      svg: `<svg viewBox="0 0 64 64" class="w-full h-full"><circle cx="32" cy="32" r="30" fill="#fecdd3"/><polygon points="13,26 16,9 29,19" fill="#ea580c"/><polygon points="51,26 48,9 35,19" fill="#ea580c"/><polygon points="16,22 18,13 25,19" fill="#fff7ed"/><polygon points="48,22 46,13 39,19" fill="#fff7ed"/><path d="M13,34 Q32,16 51,34 Q48,52 32,55 Q16,52 13,34 Z" fill="#f97316"/><path d="M15,37 Q24,42 32,54 Q40,42 49,37 Q46,52 32,55 Q18,52 15,37 Z" fill="#ffffff"/><circle cx="24" cy="35" r="2.8" fill="#0f172a"/><circle cx="40" cy="35" r="2.8" fill="#0f172a"/><ellipse cx="32" cy="43" rx="3.5" ry="2.6" fill="#0f172a"/><path d="M28,48 Q32,51 36,48" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/></svg>`
+    }
+  ];
+
+  /* ============================================================================
+     5. PLAYING CARD ENGINE
+     ============================================================================ */
+  const SUITS = [
+    { id: 'S', sym: '♠', name: '黑桃', color: 'black', order: 3 },
+    { id: 'H', sym: '♥', name: '紅心', color: 'red',   order: 2 },
+    { id: 'D', sym: '♦', name: '方塊', color: 'red',   order: 1 },
+    { id: 'C', sym: '♣', name: '梅花', color: 'black', order: 0 }
+  ];
+  const SUIT_MAP = { S: SUITS[0], H: SUITS[1], D: SUITS[2], C: SUITS[3] };
+
+  function rankLabel(r) {
+    if (r === 1) return 'A';
+    if (r === 11) return 'J';
+    if (r === 12) return 'Q';
+    if (r === 13) return 'K';
+    return String(r);
+  }
+
+  function createDeck() {
+    const deck = [];
+    let uid = 0;
+    for (const s of SUITS) {
+      for (let r = 1; r <= 13; r++) {
+        deck.push({ id: `${s.id}${r}_${uid++}`, key: `${s.id}${r}`, suit: s.id, rank: r });
+      }
+    }
+    return deck;
+  }
+
+  function shuffleDeck(deck) {
+    const a = [...deck];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function renderCardHTML(card, opts = {}) {
+    if (!card || opts.faceDown) {
+      const sz = opts.size ? `card-${opts.size}` : '';
+      return `<div class="p-card card-back ${sz} ${opts.extraClass || ''}" ${opts.attrs || ''}></div>`;
+    }
+    const s = SUIT_MAP[card.suit];
+    const lbl = rankLabel(card.rank);
+    const classes = ['p-card', s.color];
+    if (opts.size) classes.push(`card-${opts.size}`);
+    if (opts.playable) classes.push('playable');
+    if (opts.selectable) classes.push('selectable');
+    if (opts.selected) classes.push('selected');
+    if (opts.disabled) classes.push('disabled');
+    if (opts.highlightTarget) classes.push('highlight-target');
+    if (opts.animate) classes.push('animate-card');
+    if (opts.extraClass) classes.push(opts.extraClass);
+
+    let badgeHTML = '';
+    if (opts.badge) {
+      badgeHTML = `<span class="c-badge ${opts.badgeClass || 'bg-amber-500 text-white'}">${opts.badge}</span>`;
+    }
+
+    return `
+      <div class="${classes.join(' ')}" ${opts.onclick ? `onclick="${opts.onclick}"` : ''} ${opts.attrs || ''}>
+        ${badgeHTML}
+        <div class="c-corner">
+          <span class="c-rank">${lbl}</span>
+          <span class="c-suit-sm">${s.sym}</span>
+        </div>
+        <div class="c-center">${s.sym}</div>
+        <div class="c-corner c-corner-bot">
+          <span class="c-rank">${lbl}</span>
+          <span class="c-suit-sm">${s.sym}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderOpponentSeat(charIdx, infoText, subText, isActive, bubbleText = '', extraHTML = '') {
+    const c = AI_CHARACTERS[charIdx];
+    const activeRing = isActive
+      ? 'ring-4 ring-yellow-300 bg-amber-50 border-amber-500 scale-[1.03]'
+      : 'bg-white/90 border-sky-800/30';
+    return `
+      <div class="relative flex flex-col items-center">
+        ${bubbleText ? `<div class="speech-bubble absolute -top-11 left-1/2 -translate-x-1/2 whitespace-nowrap">${bubbleText}</div>` : ''}
+        <div class="flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border-2 shadow-md transition-all ${activeRing}">
+          <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full overflow-hidden border-2 shrink-0" style="border-color:${c.color}">
+            ${c.svg}
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1">
+              <span class="font-black text-xs sm:text-sm text-slate-900 truncate">${c.name}</span>
+              ${isActive ? '<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>' : ''}
+            </div>
+            <div class="text-xs font-extrabold text-sky-800">${infoText}</div>
+            ${subText ? `<div class="text-[11px] font-bold text-slate-500">${subText}</div>` : ''}
+          </div>
+        </div>
+        ${extraHTML}
+      </div>
+    `;
+  }
+
+  /* ============================================================================
+     6. ISLAND METADATA & RULES LIBRARY
+     ============================================================================ */
+  const GAMES_META = [
+    {
+      id: 'factor',
+      islandName: '數學島',
+      title: '因數心臟病',
+      icon: '⚡',
+      themeFrom: '#f59e0b',
+      themeTo: '#ea580c',
+      badgeBg: 'bg-orange-100 text-orange-800 border-orange-300',
+      tagline: '終極密碼快手拍牌・邊玩邊練找因數！',
+      rulesHTML: `
+        <ul class="list-disc pl-5 space-y-2 text-base font-medium leading-relaxed">
+          <li><strong>發牌與點數：</strong>4人對戰，每人發 13 張牌（<code>A=1，所有數的因數，丟出必拍</code>，<code>2~10=牌面點數</code>，<code>J=11</code>，<code>Q=12</code>，<code>K=13</code>）。</li>
+          <li><strong>終極密碼：</strong>畫面頂端會顯示目前的「終極密碼」（例如 8、9、12、16、18、20、24、36），每隔 30 秒或 60 秒自動換題，也可隨時點擊「手動換題」或自訂數字！</li>
+          <li><strong>拍牌規則：</strong>大家輪流往桌面丟一張牌。當丟出的牌點數是終極密碼的<strong>因數</strong>時，請立刻點擊中央大按鈕「拍牌！」或按鍵盤<strong>空白鍵</strong>！</li>
+          <li><strong>懲罰機制：</strong>若為因數，比較四家反應時間，<strong>最慢拍牌者</strong>收回桌上所有牌；若<strong>非因數卻誤拍</strong>，誤拍者強制收回桌上所有牌！</li>
+          <li><strong>循環與結算：</strong>手牌出完（0張）仍須參與拍牌，最慢或誤拍仍會收牌。可隨時點擊「結束本局並結算」依剩牌最少者分出勝負，或於闖關模式清空並防守 3 輪獲勝。</li>
+        </ul>
+      `
+    },
+    {
+      id: 'jianhongdian',
+      islandName: '算術島',
+      title: '撿紅點',
+      icon: '♥️',
+      themeFrom: '#ef4444',
+      themeTo: '#be123c',
+      badgeBg: 'bg-rose-100 text-rose-800 border-rose-300',
+      tagline: '湊成 10 點撿回紅牌・經典算術搶分戰！',
+      rulesHTML: `
+        <ul class="list-disc pl-5 space-y-2 text-base font-medium leading-relaxed">
+          <li><strong>人數與尾家切牌：</strong>支援 4人局（每人6張）、3人局（每人8張）、2人局（每人12張），海底翻開 4 張。發牌前<strong>尾家可切牌並偷看翻牌堆最底下一張牌</strong>記在心裡！</li>
+          <li><strong>配對規則：</strong>出牌與海底牌相加為 10 即可收回（<code>A配9</code>、<code>2配8</code>、<code>3配7</code>、<code>4配6</code>、<code>5配5</code>）；<code>10、J、Q、K</code> 則須搭配<strong>相同點數</strong>。</li>
+          <li><strong>兩階段行動：</strong>① 先從手中出 1 張牌，能配對就撿回計分，不能就放入海底。② 接著自動翻開牌堆第一張，能與海底配對再撿回，否則置入海底。</li>
+          <li><strong>精準計分（總分嚴格為 240 分）：</strong>
+            <div class="mt-1 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-sm">
+              ♠A = <strong>30分</strong>｜♥A、♦A = <strong>各20分</strong>｜紅色 9、10、J、Q、K = <strong>各10分</strong>｜紅色 2~8 = <strong>牌面點數</strong>｜其餘黑牌 = 0分。<br>
+              （紅心 105 + 方塊 105 + 黑桃A 30 = <strong>240 分</strong>，得分最高者勝！）
+            </div>
+          </li>
+        </ul>
+      `
+    },
+    {
+      id: 'sevens',
+      islandName: '秩序島',
+      title: '排七接龍',
+      icon: '7️⃣',
+      themeFrom: '#10b981',
+      themeTo: '#047857',
+      badgeBg: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+      tagline: '從 7 開始往兩側展開・考驗順序與心機！',
+      rulesHTML: `
+        <ul class="list-disc pl-5 space-y-2 text-base font-medium leading-relaxed">
+          <li><strong>開局順序：</strong>4人對戰，每人 13 張牌，由持有<strong>黑桃 7 (♠7)</strong> 的玩家優先出黑桃 7，之後順時針輪流。</li>
+          <li><strong>接龍規則：</strong>以四個花色的 7 為中心，向左（6 → A）與向右（8 → K）依序接龍。其他花色的 7（♥7、♦7、♣7）在任何時候皆屬於可出之牌。</li>
+          <li><strong>強制出牌：</strong>只要手中有任何一張可出之牌，就<strong>絕對禁止蓋牌</strong>！</li>
+          <li><strong>蓋牌計點與結算：</strong>完全無牌可出時才進入「蓋牌模式」，任選 1 張手牌蓋下計點（<code>A=1</code>、<code>2~10依點數</code>、<code>J=11</code>、<code>Q=12</code>、<code>K=13</code>）。0 分（沒蓋牌）為贏家，蓋牌點數最高者為最輸家。</li>
+        </ul>
+      `
+    },
+    {
+      id: 'gongzhu',
+      islandName: '秘境島',
+      title: '拱豬',
+      icon: '🐷',
+      themeFrom: '#8b5cf6',
+      themeTo: '#6d28d9',
+      badgeBg: 'bg-violet-100 text-violet-800 border-violet-300',
+      tagline: '閃避黑桃豬、搶奪方塊羊・心跳計分大戰！',
+      rulesHTML: `
+        <ul class="list-disc pl-5 space-y-2 text-base font-medium leading-relaxed">
+          <li><strong>基本出牌：</strong>4人每人 13 張，由持有黑桃 7 者先出第一張牌（<strong>可以是黑桃 7 以外的任意牌</strong>）。其餘玩家必須跟出與首家<strong>同花色</strong>的牌；若無該花色則可「墊牌」任意丟牌！</li>
+          <li><strong>吃墩判定：</strong>同花色點數最大者（<code>A > K > Q > J > 10 > ... > 2</code>）吃下該墩 4 張牌，並成為下一墩首家。</li>
+          <li><strong>特殊牌與精準計分：</strong>
+            <div class="mt-1 p-2.5 rounded-xl bg-violet-50 border border-violet-200 text-sm space-y-1">
+              <div>🐷 <strong>黑桃Q（豬）</strong>：-100分　｜　🐑 <strong>方塊J（羊）</strong>：+100分</div>
+              <div>✨ <strong>梅花10（Double）</strong>：若無吃到任何負分牌算 <strong>+50分</strong>；若有負分，則<strong>僅將負分加倍 ×2</strong>（方塊J羊維持 +100）！</div>
+              <div>♥️ <strong>紅心負分（共 -200 分）</strong>：A(-50)、K(-40)、Q(-30)、J(-20)、10(-10)、9(-9)、8(-8)、7(-7)、6(-6)、5(-5)、<strong>紅心4(-10)</strong>、3(-3)、2(-2)。</div>
+              <div>🔥 <strong>逆轉神蹟</strong>：吃下全部 13 張紅心 → <strong>全紅 +200 且豬羊變色（豬+100、羊-100）</strong>！同時全吃紅心+豬+羊+梅花10 → <strong>超級大滿貫 +1000分！</strong></div>
+            </div>
+          </li>
+        </ul>
+      `
+    },
+    {
+      id: 'bigtwo',
+      islandName: '王者島',
+      title: '大老二',
+      icon: '👑',
+      themeFrom: '#eab308',
+      themeTo: '#ca8a04',
+      badgeBg: 'bg-yellow-100 text-yellow-800 border-yellow-300',
+      tagline: '經典五張牌型對決・黑桃 2 稱霸全場！',
+      rulesHTML: `
+        <ul class="list-disc pl-5 space-y-2 text-base font-medium leading-relaxed">
+          <li><strong>點數與花色：</strong>點數 <code>2 > A > K > Q > J > 10 > ... > 3</code>；花色 <code>♠ > ♥ > ♦ > ♣</code>。持有<strong>梅花 3 (♣3)</strong> 者先出，且第一手必須包含 ♣3。</li>
+          <li><strong>一條龍秒殺：</strong>若起手拿到 A~K 13 種不同點數，直接觸發「一條龍」立即大獲全勝！</li>
+          <li><strong>支援牌型（不含「同花」）：</strong>單張、對子、五張牌型（<strong>同花順 > 鐵支(4+1) > 葫蘆 > 順子</strong>）。順子大小為 <code>23456 > A2345 > 10JQKA > 910JQK > ... > 34567</code>（JQKA2 不是順子）。</li>
+          <li><strong>進階扣分結算：</strong>最先出完手牌者獲勝！其餘玩家每剩 1 張扣 10 分；剩餘超過 10 張 <strong>×2</strong>、留有老二(2) <strong>×2</strong>，若兩者皆有則直接 <strong>×4</strong>！</li>
+        </ul>
+      `
+    },
+    {
+      id: 'bluff',
+      islandName: '心理島',
+      title: '吹牛',
+      icon: '🎭',
+      themeFrom: '#ec4899',
+      themeTo: '#be185d',
+      badgeBg: 'bg-pink-100 text-pink-800 border-pink-300',
+      tagline: '真假難辨心理攻防・王牌加持鬥智抓包！',
+      rulesHTML: `
+        <ul class="list-disc pl-5 space-y-2 text-base font-medium leading-relaxed">
+          <li><strong>開局與集滿四張：</strong>4人每人 13 張，由持有<strong>方塊 3 (♦3)</strong> 者先開局。手中只要集滿 4 張同點數立即自動丟棄至旁（不影響輸贏）。</li>
+          <li><strong>👑 萬用王牌：</strong><strong>J、Q、K</strong> 為萬用王牌，可當作任意宣告數字使用，喊抓驗證時<strong>一律判定為真牌</strong>！</li>
+          <li><strong>出牌與抓包：</strong>首出者選 1~3 張蓋牌並宣告點數；下家可選擇「加牌吹牛（1~4張，含王牌最多8張）」、「PASS」或「喊抓！」。全員 PASS 時嚴格由<strong>第一位 PASS 的玩家</strong>換新號碼重開一輪。</li>
+          <li><strong>翻牌勝負：</strong>若真的吹牛，被抓者收回桌上全部牌，由<strong>抓牌者</strong>開新一輪；若沒說謊，抓牌者收回全部牌，由<strong>上家</strong>開新一輪。先出完手牌者獲勝！</li>
+        </ul>
+      `
+    }
+  ];
+
+  /* ============================================================================
+     7. APP CONTROLLER (Navigation, Modals, Speed, Confetti, Toasts)
+     ============================================================================ */
+  const App = (() => {
+    let currentGame = null;
+    let speed = 'medium'; // 'slow' | 'medium' | 'fast'
+    const SPEED_MS = { slow: 1450, medium: 850, fast: 420 };
+
+    function updateSoundUI() {
+      const icon = SoundFX.isMuted() ? '🔇' : '🔊';
+      const el1 = document.getElementById('lobby-sound-icon');
+      const el2 = document.getElementById('game-sound-icon');
+      if (el1) el1.textContent = icon;
+      if (el2) el2.textContent = icon;
+    }
+
+    function updateSpeedUI() {
+      document.querySelectorAll('.speed-opt').forEach(btn => {
+        if (btn.dataset.speed === speed) {
+          btn.classList.add('bg-amber-500', 'text-white', 'shadow');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('bg-amber-500', 'text-white', 'shadow');
+          btn.classList.add('text-slate-600');
+        }
+      });
+    }
+
+    function renderLobby() {
+      document.getElementById('lobby-total-stars').textContent = `${StorageMgr.getTotalStars()} / 18`;
+      // Mini avatars
+      document.getElementById('lobby-mini-avatars').innerHTML = AI_CHARACTERS.slice(1).map(c => `
+        <div class="w-10 h-10 rounded-full border-2 border-white shadow overflow-hidden bg-white" title="${c.name}（${c.role}）">${c.svg}</div>
+      `).join('');
+
+      // 6 Island Cards
+      const grid = document.getElementById('island-grid');
+      grid.innerHTML = GAMES_META.map((g, idx) => {
+        const stats = StorageMgr.getGameStats(g.id);
+        const starsHTML = [1, 2, 3].map(n =>
+          `<span class="text-xl sm:text-2xl ${n <= stats.stars ? 'drop-shadow' : 'opacity-25 grayscale'}">⭐</span>`
+        ).join('');
+        return `
+          <div onclick="App.startGame('${g.id}')" class="island-node relative flex flex-col bg-amber-50/95 rounded-[1.75rem] border-4 border-amber-700/90 shadow-xl overflow-hidden animate-island" style="animation-delay:${idx * 0.35}s">
+            <!-- Island Graphic Top Banner -->
+            <div class="relative h-28 sm:h-32 px-4 pt-3 flex items-center justify-between overflow-hidden" style="background: linear-gradient(135deg, ${g.themeFrom}, ${g.themeTo});">
+              <!-- Decorative Palm & Sand SVG -->
+              <svg class="absolute bottom-0 left-0 w-full h-10 opacity-40" viewBox="0 0 300 40" preserveAspectRatio="none">
+                <path d="M0,40 Q75,5 150,25 T300,20 L300,40 Z" fill="#fef3c7"/>
+              </svg>
+              <div class="relative z-10">
+                <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-black bg-white/90 text-slate-900 shadow mb-1">🏝️ 第 ${idx + 1} 站・${g.islandName}</span>
+                <h3 class="text-2xl sm:text-3xl font-black text-white drop-shadow-md">${g.title}</h3>
+              </div>
+              <div class="relative z-10 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/25 backdrop-blur border-2 border-white/60 flex items-center justify-center text-4xl sm:text-5xl shadow-inner">
+                ${g.icon}
+              </div>
+            </div>
+
+            <!-- Island Details Body -->
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <p class="text-sm font-bold text-slate-700 leading-snug">${g.tagline}</p>
+              <div class="flex items-center justify-between bg-amber-100/80 rounded-2xl px-3 py-2 border border-amber-300">
+                <div class="flex items-center gap-0.5">${starsHTML}</div>
+                <div class="text-right">
+                  <div class="text-xs font-black text-amber-900">勝場：${stats.wins} 次</div>
+                  <div class="text-[11px] font-bold text-amber-700 truncate max-w-[130px]">${stats.bestText}</div>
+                </div>
+              </div>
+              <div class="wood-btn text-center rounded-xl py-2 text-base font-black">
+                出發挑戰 ▶
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-sky-700 border-sky-300 text-white',
+        success: 'bg-emerald-600 border-emerald-200 text-white',
+        warn: 'bg-amber-600 border-amber-200 text-white',
+        error: 'bg-rose-600 border-rose-200 text-white'
+      };
+      const div = document.createElement('div');
+      div.className = `px-4 py-2.5 rounded-2xl border-2 font-black text-sm sm:text-base shadow-xl animate-pop text-center ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => {
+        div.style.transition = 'opacity 0.25s ease';
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 260);
+      }, 2400);
+    }
+
+    function launchConfetti() {
+      const layer = document.getElementById('confetti-layer');
+      layer.innerHTML = '';
+      const colors = ['#f59e0b', '#ef4444', '#10b981', '#3b82f6', '#ec4899', '#a855f7', '#fde047'];
+      for (let i = 0; i < 48; i++) {
+        const p = document.createElement('div');
+        p.style.position = 'absolute';
+        p.style.left = Math.random() * 100 + '%';
+        p.style.top = '-20px';
+        p.style.width = (8 + Math.random() * 8) + 'px';
+        p.style.height = (10 + Math.random() * 10) + 'px';
+        p.style.background = colors[i % colors.length];
+        p.style.borderRadius = Math.random() > 0.5 ? '50%' : '3px';
+        p.style.animation = `confettiFall ${1.8 + Math.random() * 1.8}s linear ${Math.random() * 0.6}s forwards`;
+        layer.appendChild(p);
+      }
+      setTimeout(() => { layer.innerHTML = ''; }, 4200);
+    }
+
+    function openModal(title, bodyHTML, footerHTML = '') {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+      document.getElementById('modal-footer').innerHTML = footerHTML ||
+        `<button onclick="App.closeModal()" class="wood-btn rounded-xl px-5 py-2 font-black text-base">我知道了！</button>`;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      SoundFX.click();
+      document.getElementById('modal-overlay').classList.add('hidden');
+    }
+
+    function setTurnBanner(text, tone = 'blue') {
+      const el = document.getElementById('turn-banner');
+      if (!el) return;
+      const tones = {
+        blue: 'from-indigo-600 via-sky-600 to-indigo-600',
+        green: 'from-emerald-600 via-green-600 to-emerald-600',
+        amber: 'from-amber-600 via-orange-500 to-amber-600',
+        red: 'from-rose-600 via-red-600 to-rose-600',
+        purple: 'from-purple-600 via-violet-600 to-purple-600'
+      };
+      el.className = `bg-gradient-to-r ${tones[tone] || tones.blue} text-white text-center font-black text-sm sm:text-lg py-2 px-4 rounded-2xl border-2 border-white/60 shadow-md mb-2 transition-all`;
+      el.innerHTML = text;
+    }
+
+    function showGameOverModal({ gameId, won, stars, headline, subtitle, detailsHTML, bestText }) {
+      StorageMgr.recordResult(gameId, { won, stars, bestText });
+      if (won) {
+        SoundFX.fanfare();
+        launchConfetti();
+      } else {
+        SoundFX.fail();
+      }
+      const starsHTML = [1, 2, 3].map(n =>
+        `<span class="text-4xl ${n <= stars ? '' : 'opacity-25 grayscale'}">⭐</span>`
+      ).join('');
+      const body = `
+        <div class="text-center space-y-3">
+          <div class="text-5xl">${won ? '🏆' : '🌊'}</div>
+          <div class="text-2xl sm:text-3xl font-black ${won ? 'text-emerald-700' : 'text-amber-800'}">${headline}</div>
+          <div class="text-base font-bold text-slate-600">${subtitle}</div>
+          <div class="flex justify-center gap-2 py-1">${starsHTML}</div>
+          <div class="text-left bg-white rounded-2xl border-2 border-amber-300 p-4 shadow-inner">
+            ${detailsHTML}
+          </div>
+        </div>
+      `;
+      const footer = `
+        <button onclick="App.closeModal(); App.backToLobby();" class="arcade-btn bg-sky-600 text-white rounded-xl px-5 py-2.5 font-black text-base">🗺️ 返回海島地圖</button>
+        <button onclick="App.closeModal(); App.restartCurrentGame();" class="wood-btn rounded-xl px-5 py-2.5 font-black text-base">🔄 再玩一局</button>
+      `;
+      openModal(won ? '🎉 冒險勝利結算' : '📊 牌局結算', body, footer);
+    }
+
+    const CONTROLLERS = {
+      factor: () => GameFactorSlap,
+      jianhongdian: () => GameJianHongDian,
+      sevens: () => GameSevens,
+      gongzhu: () => GameGongZhu,
+      bigtwo: () => GameBigTwo,
+      bluff: () => GameBluff
+    };
+
+    return {
+      get currentGame() { return currentGame; },
+      get aiDelay() { return SPEED_MS[speed]; },
+      get speed() { return speed; },
+
+      init() {
+        updateSoundUI();
+        updateSpeedUI();
+        renderLobby();
+
+        // Global Spacebar handler for Factor Slap
+        window.addEventListener('keydown', (e) => {
+          if (e.code === 'Space' && currentGame === 'factor') {
+            const modalOpen = !document.getElementById('modal-overlay').classList.contains('hidden');
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (!modalOpen && activeTag !== 'INPUT') {
+              e.preventDefault();
+              GameFactorSlap.playerSlap();
+            }
+          }
+        });
+      },
+
+      toggleSound() {
+        SoundFX.toggle();
+        updateSoundUI();
+      },
+
+      setSpeed(s) {
+        SoundFX.click();
+        speed = s;
+        updateSpeedUI();
+        showToast(`AI 思考速度已切換為「${s === 'slow' ? '慢' : s === 'medium' ? '中' : '快'}」`, 'info');
+      },
+
+      startGame(gameId) {
+        SoundFX.click();
+        TimerMgr.clearAll();
+        currentGame = gameId;
+        const meta = GAMES_META.find(g => g.id === gameId);
+        document.getElementById('lobby-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        document.getElementById('game-hud-title').textContent = `${meta.icon} ${meta.islandName}・${meta.title}`;
+        document.getElementById('game-hud-sub').textContent = meta.tagline;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        CONTROLLERS[gameId]().init();
+      },
+
+      restartCurrentGame() {
+        if (!currentGame) return;
+        SoundFX.click();
+        TimerMgr.clearAll();
+        CONTROLLERS[currentGame]().init();
+      },
+
+      backToLobby() {
+        SoundFX.click();
+        TimerMgr.clearAll();
+        currentGame = null;
+        document.getElementById('game-stage').innerHTML = '';
+        document.getElementById('game-view').classList.add('hidden');
+        document.getElementById('lobby-view').classList.remove('hidden');
+        renderLobby();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+
+      openCharactersModal() {
+        SoundFX.click();
+        const body = `
+          <p class="text-base font-bold text-slate-700">在 AI 撲克遊戲島上，這三位個性鮮明的島民會陪你一起切磋牌技並即時給予可愛評論喔！</p>
+          <div class="grid grid-cols-1 gap-3">
+            ${AI_CHARACTERS.slice(1).map(c => `
+              <div class="flex items-center gap-4 p-4 rounded-2xl bg-white border-2 shadow-sm" style="border-color:${c.color}">
+                <div class="w-16 h-16 rounded-full overflow-hidden border-3 shrink-0" style="border-color:${c.color}">${c.svg}</div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-xl font-black text-slate-900">${c.name}</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-black text-white" style="background:${c.color}">${c.role}</span>
+                  </div>
+                  <p class="text-sm sm:text-base font-bold text-slate-600 mt-1">${c.trait}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        openModal('🏝️ AI 島民對手介紹', body);
+      },
+
+      openAllRulesModal() {
+        SoundFX.click();
+        const body = GAMES_META.map((g, i) => `
+          <div class="bg-white rounded-2xl border-2 border-amber-300 p-4 shadow-sm">
+            <h4 class="text-lg font-black text-amber-900 mb-2">${g.icon} 第 ${i + 1} 站・${g.islandName}：${g.title}</h4>
+            ${g.rulesHTML}
+          </div>
+        `).join('');
+        openModal('📜 六大遊戲規則總覽', body);
+      },
+
+      openCurrentGameRules() {
+        if (!currentGame) return;
+        SoundFX.click();
+        const meta = GAMES_META.find(g => g.id === currentGame);
+        openModal(`📖 ${meta.title} 規則說明`, meta.rulesHTML);
+      },
+
+      openModal,
+      closeModal,
+      showToast,
+      setTurnBanner,
+      showGameOverModal
+    };
+  })();
+
+
+  /* ============================================================================
+     GAME 1: 因數心臟病 (數學島)
+     ============================================================================ */
+  const GameFactorSlap = (() => {
+    const TARGET_POOL = [8, 9, 12, 18, 24, 16, 20, 36, 30, 10, 14, 15, 21, 28, 32, 40, 42, 48];
+    let st = {};
+
+    function getFactors(n) {
+      const f = [];
+      for (let i = 1; i <= 13; i++) {
+        if (n % i === 0) f.push(i);
+      }
+      return f;
+    }
+
+    function init(opts = {}) {
+      TimerMgr.clearAll();
+      const deck = shuffleDeck(createDeck());
+      st = {
+        hands: [deck.slice(0, 13), deck.slice(13, 26), deck.slice(26, 39), deck.slice(39, 52)],
+        pile: [],
+        turn: 0,
+        target: opts.target || TARGET_POOL[Math.floor(Math.random() * 8)], // starts with classic 8,9,12,18,24,16,20,36
+        intervalSec: opts.intervalSec || 30,
+        countdown: opts.intervalSec || 30,
+        showHint: opts.showHint !== undefined ? opts.showHint : true,
+        mode: opts.mode || 'challenge', // 'challenge' | 'endless'
+        defendCount: [0, 0, 0, 0], // how many slaps survived while at 0 cards
+        slapOpen: false,
+        slapStartTime: 0,
+        slapTimes: {}, // playerIdx -> ms
+        slapResolved: false,
+        lastSlapSummary: '',
+        bubbles: ['', '', '', ''],
+        slapWins: 0,
+        mistakes: 0,
+        gameOver: false,
+        waitingThrow: false
+      };
+
+      // Start countdown timer for Ultimate Code rotation
+      TimerMgr.every(() => {
+        if (st.gameOver) return;
+        st.countdown--;
+        if (st.countdown <= 0) {
+          changeTarget(null, true);
+        } else {
+          const el = document.getElementById('factor-countdown');
+          if (el) el.textContent = `${st.countdown} 秒後換題`;
+        }
+      }, 1000);
+
+      render();
+      App.setTurnBanner('⚡ 準備開始！點選「丟出一張牌」，遇到因數就火速拍牌！', 'amber');
+      scheduleNextTurn();
+    }
+
+    function setBubble(idx, msg) {
+      st.bubbles[idx] = msg;
+      render();
+      TimerMgr.after(() => {
+        if (st.bubbles[idx] === msg) {
+          st.bubbles[idx] = '';
+          render();
+        }
+      }, 2100);
+    }
+
+    function changeTarget(customNum = null, isAuto = false) {
+      if (st.gameOver) return;
+      let nextVal;
+      if (customNum !== null) {
+        nextVal = Math.max(2, Math.min(100, parseInt(customNum, 10) || 12));
+      } else {
+        const candidates = TARGET_POOL.filter(n => n !== st.target);
+        nextVal = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+      st.target = nextVal;
+      st.countdown = st.intervalSec;
+      SoundFX.tick();
+      App.showToast(`🎯 終極密碼${isAuto ? '自動' : ''}更換為：${st.target}！`, 'info');
+      setBubble(1, `新密碼 ${st.target}，快算因數！`);
+      render();
+    }
+
+    function toggleInterval() {
+      SoundFX.click();
+      st.intervalSec = st.intervalSec === 30 ? 60 : 30;
+      st.countdown = st.intervalSec;
+      render();
+    }
+
+    function toggleHint() {
+      SoundFX.click();
+      st.showHint = !st.showHint;
+      render();
+    }
+
+    function toggleMode() {
+      SoundFX.click();
+      st.mode = st.mode === 'challenge' ? 'endless' : 'challenge';
+      App.showToast(`已切換為「${st.mode === 'challenge' ? '闖關模式（清空並防守3輪）' : '自由無盡模式'}」`, 'info');
+      render();
+    }
+
+    function applyCustomTarget() {
+      const inp = document.getElementById('factor-custom-input');
+      if (!inp) return;
+      const val = parseInt(inp.value, 10);
+      if (isNaN(val) || val < 2 || val > 100) {
+        App.showToast('請輸入 2 到 100 之間的整數喔！', 'warn');
+        return;
+      }
+      changeTarget(val, false);
+    }
+
+    function findNextThrower(startIdx) {
+      for (let i = 0; i < 4; i++) {
+        const idx = (startIdx + i) % 4;
+        if (st.hands[idx].length > 0) return idx;
+      }
+      return -1;
+    }
+
+    function scheduleNextTurn() {
+      if (st.gameOver || st.slapOpen) return;
+      const thrower = findNextThrower(st.turn);
+      if (thrower === -1) {
+        // Everyone empty -> finish
+        finishEndless();
+        return;
+      }
+      st.turn = thrower;
+      st.waitingThrow = true;
+      render();
+
+      if (st.turn === 0) {
+        App.setTurnBanner('🃏 輪到你丟牌！按下「丟出一張牌」吧！', 'green');
+      } else {
+        App.setTurnBanner(`⏳ 輪到 ${AI_CHARACTERS[st.turn].name} 丟牌...`, 'blue');
+        TimerMgr.after(() => {
+          if (!st.gameOver && !st.slapOpen && st.turn === thrower) {
+            throwCard(thrower);
+          }
+        }, Math.max(550, App.aiDelay));
+      }
+    }
+
+    function playerThrow() {
+      if (st.gameOver || st.slapOpen || st.turn !== 0 || !st.waitingThrow) return;
+      throwCard(0);
+    }
+
+    function throwCard(playerIdx) {
+      if (st.hands[playerIdx].length === 0) {
+        st.turn = (playerIdx + 1) % 4;
+        scheduleNextTurn();
+        return;
+      }
+      st.waitingThrow = false;
+      const card = st.hands[playerIdx].shift();
+      st.pile.push(card);
+      SoundFX.cardPlay();
+
+      const isFactor = (st.target % card.rank === 0);
+      if (isFactor) {
+        // Open Slap Contest!
+        st.slapOpen = true;
+        st.slapResolved = false;
+        st.slapStartTime = performance.now();
+        st.slapTimes = {};
+        App.setTurnBanner(`⚡ ${card.rank} 是 ${st.target} 的因數！快按【拍牌！】或空白鍵！`, 'red');
+
+        // Schedule AI reactions based on speed
+        const baseMin = App.speed === 'slow' ? 950 : App.speed === 'medium' ? 620 : 380;
+        const spread = App.speed === 'slow' ? 1150 : App.speed === 'medium' ? 850 : 520;
+        [1, 2, 3].forEach(ai => {
+          // 阿寶 slightly faster, 小智 steady, 莉莉 moderate
+          const bias = ai === 2 ? -80 : ai === 1 ? 40 : 0;
+          const rt = Math.max(280, Math.round(baseMin + Math.random() * spread + bias));
+          TimerMgr.after(() => {
+            if (!st.slapOpen || st.slapResolved) return;
+            st.slapTimes[ai] = rt;
+            checkSlapAllDone();
+          }, rt);
+        });
+
+        // Safety timeout if player takes too long (> 3.2s)
+        TimerMgr.after(() => {
+          if (st.slapOpen && !st.slapResolved && st.slapTimes[0] === undefined) {
+            st.slapTimes[0] = 3200;
+            resolveSlap();
+          }
+        }, 3200);
+        render();
+      } else {
+        // Not a factor: brief pause before next player throws
+        st.lastSlapSummary = `${AI_CHARACTERS[playerIdx].short} 丟出 ${rankLabel(card.rank)}（點數 ${card.rank}），不是 ${st.target} 的因數！`;
+        App.setTurnBanner(`👀 丟出 ${rankLabel(card.rank)}（${card.rank}）— 不是 ${st.target} 的因數，不要拍喔！`, 'blue');
+        render();
+        TimerMgr.after(() => {
+          if (!st.gameOver && !st.slapOpen) {
+            st.turn = (playerIdx + 1) % 4;
+            scheduleNextTurn();
+          }
+        }, Math.max(700, App.aiDelay * 0.9));
+      }
+    }
+
+    function playerSlap() {
+      if (st.gameOver || st.pile.length === 0) return;
+      SoundFX.slap();
+      const topCard = st.pile[st.pile.length - 1];
+
+      if (!st.slapOpen) {
+        // False slap! Penalty: player takes entire pile!
+        st.mistakes++;
+        const took = st.pile.length;
+        st.hands[0].push(...st.pile);
+        st.pile = [];
+        st.defendCount[0] = 0;
+        SoundFX.fail();
+        App.showToast(`💥 哎呀誤拍了！${topCard.rank} 不是 ${st.target} 的因數，收回桌上 ${took} 張牌！`, 'error');
+        setBubble(3, `哈哈！${topCard.rank} 不是因數喔！`);
+        st.lastSlapSummary = `❌ 你誤拍了（${topCard.rank} 不能整除 ${st.target}），收回 ${took} 張牌！`;
+        render();
+        return;
+      }
+
+      if (st.slapTimes[0] !== undefined || st.slapResolved) return;
+      st.slapTimes[0] = Math.max(60, Math.round(performance.now() - st.slapStartTime));
+      render();
+      checkSlapAllDone();
+    }
+
+    function checkSlapAllDone() {
+      if (st.slapResolved) return;
+      if ([0, 1, 2, 3].every(i => st.slapTimes[i] !== undefined)) {
+        resolveSlap();
+      }
+    }
+
+    function resolveSlap() {
+      if (st.slapResolved) return;
+      st.slapResolved = true;
+      st.slapOpen = false;
+
+      // Ensure all 4 have a time
+      [0, 1, 2, 3].forEach(i => {
+        if (st.slapTimes[i] === undefined) st.slapTimes[i] = 3200;
+      });
+
+      // Find slowest & fastest
+      let slowest = 0;
+      let fastest = 0;
+      for (let i = 1; i < 4; i++) {
+        if (st.slapTimes[i] > st.slapTimes[slowest]) slowest = i;
+        if (st.slapTimes[i] < st.slapTimes[fastest]) fastest = i;
+      }
+
+      const topCard = st.pile[st.pile.length - 1];
+      const took = st.pile.length;
+      st.hands[slowest].push(...st.pile);
+      st.pile = [];
+      st.defendCount[slowest] = 0;
+
+      // Update defend count for anyone at 0 cards who wasn't slowest
+      for (let i = 0; i < 4; i++) {
+        if (i !== slowest && st.hands[i].length === 0) {
+          st.defendCount[i]++;
+        }
+      }
+
+      if (slowest !== 0) {
+        st.slapWins++;
+        SoundFX.success();
+        setBubble(slowest, `嗚哇！我最慢，要收 ${took} 張牌！`);
+      } else {
+        SoundFX.fail();
+        setBubble(fastest === 0 ? 2 : fastest, `我搶先拍到了！反應超快吧！`);
+      }
+
+      const timesList = [0, 1, 2, 3]
+        .map(i => `${AI_CHARACTERS[i].short} ${(st.slapTimes[i] / 1000).toFixed(2)}s${i === slowest ? '🐢' : i === fastest ? '⚡' : ''}`)
+        .join(' ｜ ');
+
+      st.lastSlapSummary = `✅ ${topCard.rank} 是 ${st.target} 的因數！${AI_CHARACTERS[slowest].short} 最慢，收回 ${took} 張牌（${timesList}）`;
+      App.setTurnBanner(slowest === 0 ? `🐢 你最慢拍牌，收回了 ${took} 張牌！` : `⚡ 成功拍牌！${AI_CHARACTERS[slowest].name} 最慢收回 ${took} 張牌！`, slowest === 0 ? 'red' : 'green');
+      render();
+
+      // Check challenge mode win (empty hand + 3 defenses)
+      if (st.mode === 'challenge') {
+        const winner = [0, 1, 2, 3].find(i => st.hands[i].length === 0 && st.defendCount[i] >= 3);
+        if (winner !== undefined) {
+          st.gameOver = true;
+          TimerMgr.after(() => showResult(winner), 900);
+          return;
+        }
+      }
+
+      // Next turn starts from the slowest player
+      st.turn = slowest;
+      TimerMgr.after(() => scheduleNextTurn(), 1500);
+    }
+
+    function finishEndless() {
+      st.gameOver = true;
+      let winner = 0;
+      for (let i = 1; i < 4; i++) {
+        if (st.hands[i].length < st.hands[winner].length) winner = i;
+      }
+      showResult(winner);
+    }
+
+    function showResult(winnerIdx) {
+      const won = winnerIdx === 0;
+      const stars = won ? (st.mistakes === 0 ? 3 : st.mistakes <= 2 ? 2 : 1) : (st.slapWins >= 3 ? 1 : 0);
+      const rows = [0, 1, 2, 3]
+        .sort((a, b) => st.hands[a].length - st.hands[b].length)
+        .map((i, rank) => `
+          <div class="flex justify-between items-center py-2 border-b border-amber-100 last:border-0 font-bold">
+            <span>${rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : '🎈'} ${AI_CHARACTERS[i].name}</span>
+            <span class="text-sky-800">剩餘 ${st.hands[i].length} 張 ${st.hands[i].length === 0 ? `（防守 ${st.defendCount[i]} 輪）` : ''}</span>
+          </div>
+        `).join('');
+      App.showGameOverModal({
+        gameId: 'factor',
+        won,
+        stars,
+        headline: won ? '因數拍牌大師誕生！' : `${AI_CHARACTERS[winnerIdx].name} 贏得本局！`,
+        subtitle: `本次成功拍牌 ${st.slapWins} 次・誤拍 ${st.mistakes} 次`,
+        detailsHTML: rows,
+        bestText: won ? `成功拍牌 ${st.slapWins} 次` : `剩餘 ${st.hands[0].length} 張`
+      });
+    }
+
+    function render() {
+      const stage = document.getElementById('game-stage');
+      if (!stage) return;
+      const factors = getFactors(st.target);
+      const topCard = st.pile.length > 0 ? st.pile[st.pile.length - 1] : null;
+      const myCards = st.hands[0].length;
+
+      stage.innerHTML = `
+        <!-- Top Target Number & Teacher Control Panel -->
+        <div class="bg-amber-50/95 border-3 border-amber-500 rounded-2xl p-3 mb-2 shadow-md flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-br from-rose-500 to-orange-500 text-white rounded-2xl px-4 py-1.5 border-2 border-rose-800 shadow text-center">
+              <div class="text-[11px] font-bold opacity-90">🎯 終極密碼</div>
+              <div class="text-3xl sm:text-4xl font-black leading-none">${st.target}</div>
+            </div>
+            <div>
+              <div id="factor-countdown" class="text-xs sm:text-sm font-black text-orange-700">${st.countdown} 秒後換題</div>
+              <div class="text-xs font-bold text-slate-600 mt-0.5">
+                ${st.showHint
+                  ? `💡 因數小提示：<span class="text-emerald-700 font-black">${factors.join('、')}</span>`
+                  : `<span class="text-slate-400">💡 因數小提示已隱藏（挑戰心算！）</span>`}
+              </div>
+              <div class="text-[11px] font-bold text-rose-700 mt-0.5">點數對照：A=1（必拍）・2~10=牌面・J=11・Q=12・K=13</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="GameFactorSlap.changeTarget()" class="arcade-btn bg-amber-500 text-white rounded-xl px-2.5 py-1.5 text-xs font-black">🔀 手動換題</button>
+            <button onclick="GameFactorSlap.toggleInterval()" class="arcade-btn bg-sky-500 text-white rounded-xl px-2.5 py-1.5 text-xs font-black">⏱️ 每${st.intervalSec}秒</button>
+            <button onclick="GameFactorSlap.toggleHint()" class="arcade-btn bg-emerald-600 text-white rounded-xl px-2.5 py-1.5 text-xs font-black">${st.showHint ? '🙈 藏提示' : '💡 開提示'}</button>
+            <button onclick="GameFactorSlap.toggleMode()" class="arcade-btn bg-purple-600 text-white rounded-xl px-2.5 py-1.5 text-xs font-black">${st.mode === 'challenge' ? '🏆 闖關模式' : '♾️ 無盡模式'}</button>
+            <div class="flex items-center gap-1 bg-white rounded-xl border-2 border-amber-400 px-1.5 py-0.5">
+              <input id="factor-custom-input" type="number" min="2" max="100" placeholder="自訂" class="w-12 text-xs font-bold text-center outline-none bg-transparent"/>
+              <button onclick="GameFactorSlap.applyCustomTarget()" class="bg-amber-600 text-white rounded-lg px-2 py-0.5 text-xs font-black">套用</button>
+            </div>
+            <button onclick="GameFactorSlap.finishEndless()" class="arcade-btn bg-rose-600 text-white rounded-xl px-2.5 py-1.5 text-xs font-black">📊 結束本局並結算</button>
+          </div>
+        </div>
+
+        <!-- Felt Arena -->
+        <div class="table-felt flex-1 rounded-3xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+          <!-- 3 AI Opponents Row -->
+          <div class="grid grid-cols-3 gap-2 justify-items-center pt-5">
+            ${[1, 2, 3].map(i => renderOpponentSeat(
+              i,
+              `手牌 ${st.hands[i].length} 張`,
+              st.hands[i].length === 0 ? `🛡️ 防守 ${st.defendCount[i]}/3` : '',
+              st.turn === i && !st.slapOpen,
+              st.bubbles[i]
+            )).join('')}
+          </div>
+
+          <!-- Center Pile & Slap Button -->
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-5 py-2">
+            <!-- Center Card Pile -->
+            <div class="flex flex-col items-center">
+              <div class="text-xs font-black text-amber-200 mb-1.5">桌上牌堆（共 ${st.pile.length} 張）</div>
+              <div class="relative w-28 h-36 sm:w-32 sm:h-40 flex items-center justify-center rounded-2xl border-3 border-dashed border-emerald-300/60 bg-black/20">
+                ${topCard
+                  ? renderCardHTML(topCard, {
+                      size: 'lg',
+                      animate: true,
+                      badge: `點數 ${topCard.rank}`,
+                      badgeClass: st.slapOpen ? 'bg-rose-600 text-white' : 'bg-slate-700 text-white'
+                    })
+                  : `<span class="text-emerald-200/70 font-black text-sm">等待丟牌</span>`}
+              </div>
+            </div>
+
+            <!-- Giant SLAP Button -->
+            <div class="flex flex-col items-center gap-2">
+              <button onclick="GameFactorSlap.playerSlap()"
+                class="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-b from-rose-500 via-red-600 to-rose-800 border-[6px] border-amber-300 text-white font-black flex flex-col items-center justify-center shadow-2xl active:scale-95 transition cursor-pointer ${st.slapOpen ? 'animate-slap-active' : 'hover:scale-105'}">
+                <span class="text-4xl sm:text-5xl">✋</span>
+                <span class="text-2xl sm:text-3xl tracking-wider drop-shadow">拍牌！</span>
+                <span class="text-xs font-bold text-amber-200 mt-0.5">空白鍵 SLAP!</span>
+              </button>
+              <div class="text-xs font-bold text-emerald-100 bg-black/30 px-3 py-1 rounded-full">
+                ${st.slapTimes[0] !== undefined && st.slapOpen ? `⚡ 你的反應：${(st.slapTimes[0]/1000).toFixed(2)} 秒！` : '看到因數就用力拍下去！'}
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Log -->
+          <div class="bg-black/30 text-amber-100 text-center text-xs sm:text-sm font-bold px-3 py-2 rounded-xl min-h-[36px] flex items-center justify-center">
+            ${st.lastSlapSummary || '準備迎接第一張牌！記住：只有點數是終極密碼的因數才能拍喔！'}
+          </div>
+
+          <!-- Player Controls Area -->
+          <div class="bg-amber-50/95 rounded-2xl p-3 border-3 border-amber-500 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-full overflow-hidden border-2 border-sky-600 shrink-0">${AI_CHARACTERS[0].svg}</div>
+              <div>
+                <div class="font-black text-base sm:text-lg text-slate-900">你的手牌：${myCards} 張</div>
+                <div class="text-xs font-bold text-slate-600">
+                  ${myCards === 0
+                    ? `🛡️ 清空手牌防守中！成功防守 ${st.defendCount[0]} / 3 輪即可獲勝！`
+                    : `已成功拍牌 ${st.slapWins} 次・誤拍 ${st.mistakes} 次`}
+                </div>
+              </div>
+            </div>
+
+            <button onclick="GameFactorSlap.playerThrow()" ${st.turn === 0 && st.waitingThrow && myCards > 0 ? '' : 'disabled'}
+              class="wood-btn rounded-2xl px-6 py-3 text-base sm:text-xl font-black flex items-center gap-2">
+              <span>🃏</span>
+              <span>${myCards === 0 ? '手牌已空（專心拍牌！）' : st.turn === 0 && st.waitingThrow ? '丟出一張牌！' : '等待其他玩家...'}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    return { init, playerThrow, playerSlap, changeTarget, toggleInterval, toggleHint, toggleMode, applyCustomTarget, finishEndless };
+  })();
+
+
+  /* ============================================================================
+     GAME 2: 撿紅點 (算術島)
+     ============================================================================ */
+  const GameJianHongDian = (() => {
+    let st = {};
+    let playerCount = 4;
+    let roundCounter = 0; // alternates tail player so player gets to experience peeking!
+
+    function canMatch(c1, c2) {
+      if (c1.rank >= 10 || c2.rank >= 10) return c1.rank === c2.rank;
+      return c1.rank + c2.rank === 10;
+    }
+
+    function cardPoints(card) {
+      if (card.suit === 'S' && card.rank === 1) return 30;
+      if (card.suit === 'H' || card.suit === 'D') {
+        if (card.rank === 1) return 20;
+        if (card.rank >= 9) return 10;
+        return card.rank;
+      }
+      return 0;
+    }
+
+    function scoreList(cards) {
+      return cards.reduce((sum, c) => sum + cardPoints(c), 0);
+    }
+
+    function init(count = playerCount) {
+      TimerMgr.clearAll();
+      const modalOverlay = document.getElementById('modal-overlay');
+      if (modalOverlay) modalOverlay.classList.add('hidden');
+
+      playerCount = count;
+      const cardsPerPlayer = count === 4 ? 6 : count === 3 ? 8 : 12;
+      const deck = shuffleDeck(createDeck());
+      const hands = [];
+      let ptr = 0;
+      for (let p = 0; p < count; p++) {
+        hands.push(deck.slice(ptr, ptr + cardsPerPlayer));
+        ptr += cardsPerPlayer;
+      }
+      const table = deck.slice(ptr, ptr + 4);
+      ptr += 4;
+      const drawPile = deck.slice(ptr); // 24 cards; top is drawn via pop(), bottom is drawPile[0]
+
+      // Sort player's hand for easy viewing
+      hands[0].sort((a, b) => a.rank - b.rank || SUIT_MAP[a.suit].order - SUIT_MAP[b.suit].order);
+
+      // Tail player cuts deck and peeks at the very bottom card of drawPile (drawPile[0])
+      const tailPlayer = roundCounter % count;
+      roundCounter++;
+      const bottomCard = drawPile.length > 0 ? drawPile[0] : null;
+
+      st = {
+        count,
+        hands,
+        captured: Array.from({ length: count }, () => []),
+        table,
+        drawPile,
+        tailPlayer,
+        bottomCard,
+        bottomCardRevealedInModal: false,
+        bottomCardDrawn: false,
+        peekedDone: false,
+        turn: 0,
+        phase: 'PEEK_TAIL', // PEEK_TAIL | PLAYER_HAND | PLAYER_FLIP_CHOOSE | ANIMATING | AI_TURN | GAME_OVER
+        selectedHandIdx: null,
+        flippedCard: null,
+        justDroppedId: null,
+        misclickWarnCardIdx: null,
+        lastLog: `已開啟 ${count} 人局！本局由【${AI_CHARACTERS[tailPlayer].name}】擔任尾家切牌偷看最底牌！`,
+        bubbles: ['', '', '', '']
+      };
+
+      render();
+      showTailPeekIntro();
+    }
+
+    function renderPeekModalBody() {
+      const c = st.bottomCard;
+      const pts = cardPoints(c);
+      if (!st.bottomCardRevealedInModal) {
+        return `
+          <div class="text-center space-y-4">
+            <div class="text-base font-bold text-slate-700">
+              你是本局的<strong>尾家</strong>！依規則在洗牌後、發牌前，你可以先<strong>切牌並偷看翻牌牌組最底下一張牌</strong>記在心裡！
+            </div>
+            <div class="flex justify-center py-2">
+              ${renderCardHTML(null, { faceDown: true, size: 'lg', extraClass: 'animate-float-slow' })}
+            </div>
+            <button onclick="GameJianHongDian.revealCutBottomCard()" class="arcade-btn bg-rose-600 text-white rounded-2xl px-6 py-3 font-black text-base sm:text-lg">
+              ✂️ 切牌並偷看翻牌堆最底牌
+            </button>
+          </div>
+        `;
+      }
+      return `
+        <div class="text-center space-y-3 animate-pop">
+          <div class="text-base font-bold text-slate-700">切牌完成！翻牌牌組<strong>最底下一張牌</strong>是：</div>
+          <div class="flex justify-center py-2">
+            ${renderCardHTML(c, {
+              size: 'lg',
+              animate: true,
+              badge: pts > 0 ? `${pts}分` : '0分',
+              badgeClass: c.suit === 'S' ? 'bg-slate-900 text-amber-300' : pts > 0 ? 'bg-rose-600 text-white' : 'bg-slate-600 text-white'
+            })}
+          </div>
+          <div class="text-sm font-black text-rose-700 bg-rose-50 border border-rose-200 rounded-xl py-2 px-3">
+            🤫 請記住這張底牌：<strong>${SUIT_MAP[c.suit].name} ${rankLabel(c.rank)}（${pts} 分）</strong>，它將是翻牌堆最後一張翻出的牌！
+          </div>
+        </div>
+      `;
+    }
+
+    function showTailPeekIntro() {
+      if (st.tailPlayer === 0 && st.bottomCard) {
+        const footer = `<button onclick="App.closeModal(); GameJianHongDian.startAfterPeek();" class="wood-btn rounded-xl px-6 py-2.5 font-black text-base">🧠 記住了！開始發牌</button>`;
+        App.openModal('✂️ 尾家切牌・偷看最底牌', renderPeekModalBody(), footer);
+      } else {
+        st.peekedDone = true;
+        st.phase = 'PLAYER_HAND';
+        App.showToast(`✂️ 尾家 ${AI_CHARACTERS[st.tailPlayer].name} 已切牌並偷看翻牌堆最底一張牌！`, 'info');
+        setBubble(st.tailPlayer, '嘿嘿，牌堆最底那張牌我記住了！');
+        App.setTurnBanner('♥️ 輪到你出牌！選擇一張手牌與海底配對吧！', 'green');
+        render();
+      }
+    }
+
+    function revealCutBottomCard() {
+      if (st.bottomCardRevealedInModal) return;
+      SoundFX.reveal();
+      st.bottomCardRevealedInModal = true;
+      const bodyEl = document.getElementById('modal-body');
+      if (bodyEl) bodyEl.innerHTML = renderPeekModalBody();
+    }
+
+    function startAfterPeek() {
+      st.peekedDone = true;
+      st.phase = 'PLAYER_HAND';
+      App.setTurnBanner('♥️ 輪到你出牌！選擇一張手牌與海底配對吧！', 'green');
+      render();
+    }
+
+    function setBubble(idx, msg) {
+      st.bubbles[idx] = msg;
+      render();
+      TimerMgr.after(() => {
+        if (st.bubbles[idx] === msg) {
+          st.bubbles[idx] = '';
+          render();
+        }
+      }, 2000);
+    }
+
+    function selectHandCard(idx) {
+      if (st.phase !== 'PLAYER_HAND' || st.turn !== 0) return;
+      SoundFX.click();
+      const card = st.hands[0][idx];
+      if (!card) return;
+
+      const matches = st.table.filter(tc => canMatch(card, tc));
+      const anyHandMatches = st.hands[0].some(hc => st.table.some(tc => canMatch(hc, tc)));
+
+      // Misclick Guard: player holds at least one playable match, but clicked a non-matching card
+      if (matches.length === 0 && anyHandMatches && st.misclickWarnCardIdx !== idx) {
+        st.selectedHandIdx = idx;
+        st.misclickWarnCardIdx = idx;
+        App.showToast('💡 提醒：你手上有可以湊 10 點撿分的牌喔！確定要改丟這張嗎？', 'warn');
+        render();
+        return;
+      }
+
+      st.misclickWarnCardIdx = null;
+
+      // Second click on the same selected card executes the action directly
+      if (st.selectedHandIdx === idx) {
+        if (matches.length === 0) {
+          playHandToTable(0, idx, null);
+        } else if (matches.length === 1) {
+          playHandToTable(0, idx, st.table.indexOf(matches[0]));
+        } else {
+          App.showToast('🎯 海底有 2 張以上可配對！請直接點擊海底發綠光的牌選擇要撿哪一張！', 'info');
+        }
+        return;
+      }
+
+      st.selectedHandIdx = idx;
+      if (matches.length >= 2) {
+        App.showToast('🎯 海底有多張可配對！請點擊海底發綠光的牌挑選要撿哪一張！', 'info');
+      }
+      render();
+    }
+
+    function cancelMisclickDiscard() {
+      if (st.phase !== 'PLAYER_HAND' || st.turn !== 0) return;
+      SoundFX.click();
+      st.selectedHandIdx = null;
+      st.misclickWarnCardIdx = null;
+      render();
+    }
+
+    function confirmMisclickDiscard() {
+      if (st.phase !== 'PLAYER_HAND' || st.turn !== 0 || st.selectedHandIdx === null) return;
+      const idx = st.selectedHandIdx;
+      st.misclickWarnCardIdx = null;
+      playHandToTable(0, idx, null);
+    }
+
+    function clickTableCard(tIdx) {
+      if (st.turn !== 0) return;
+      if (st.phase === 'PLAYER_HAND' && st.selectedHandIdx !== null) {
+        const hCard = st.hands[0][st.selectedHandIdx];
+        if (canMatch(hCard, st.table[tIdx])) {
+          st.misclickWarnCardIdx = null;
+          playHandToTable(0, st.selectedHandIdx, tIdx);
+        } else {
+          App.showToast('這兩張無法配對成 10 點（或相同 10/J/Q/K）喔！', 'warn');
+        }
+      } else if (st.phase === 'PLAYER_FLIP_CHOOSE' && st.flippedCard) {
+        if (canMatch(st.flippedCard, st.table[tIdx])) {
+          resolveFlipChoice(0, tIdx);
+        } else {
+          App.showToast('請點選發綠光的可配對海底牌！', 'warn');
+        }
+      }
+    }
+
+    function confirmSelectedAction() {
+      if (st.phase !== 'PLAYER_HAND' || st.turn !== 0 || st.selectedHandIdx === null) return;
+      const idx = st.selectedHandIdx;
+      const card = st.hands[0][idx];
+      const matches = st.table.filter(tc => canMatch(card, tc));
+      if (matches.length === 0) {
+        st.misclickWarnCardIdx = null;
+        playHandToTable(0, idx, null);
+      } else if (matches.length === 1) {
+        playHandToTable(0, idx, st.table.indexOf(matches[0]));
+      } else {
+        App.showToast('🎯 海底有 2 張以上可配對！請直接點擊海底發綠光的牌選擇要撿哪一張！', 'info');
+      }
+    }
+
+    function playHandToTable(pIdx, hIdx, tIdx) {
+      st.phase = 'ANIMATING';
+      st.selectedHandIdx = null;
+      st.misclickWarnCardIdx = null;
+      const card = st.hands[pIdx].splice(hIdx, 1)[0];
+      SoundFX.cardPlay();
+
+      if (tIdx !== null && st.table[tIdx]) {
+        const matched = st.table.splice(tIdx, 1)[0];
+        st.captured[pIdx].push(card, matched);
+        st.justDroppedId = null;
+        const pts = cardPoints(card) + cardPoints(matched);
+        if (pts > 0) SoundFX.success();
+        st.lastLog = `${AI_CHARACTERS[pIdx].short} 打出 ${SUIT_MAP[card.suit].sym}${rankLabel(card.rank)} 撿回 ${SUIT_MAP[matched.suit].sym}${rankLabel(matched.rank)}（+${pts}分）！接著翻牌...`;
+        if (pIdx > 0 && pts >= 20) setBubble(pIdx, `耶！撿到 +${pts} 分大牌！`);
+      } else {
+        // Strict rule: place unmatched hand card into sea BEFORE drawing/flipping from drawPile
+        st.table.push(card);
+        st.justDroppedId = card.id;
+        st.lastLog = `${AI_CHARACTERS[pIdx].short} 將 ${SUIT_MAP[card.suit].sym}${rankLabel(card.rank)} 放入海底，接著翻開牌堆第一張...`;
+      }
+      render();
+
+      TimerMgr.after(() => doFlipPhase(pIdx), Math.max(480, App.aiDelay * 0.75));
+    }
+
+    function doFlipPhase(pIdx) {
+      if (st.drawPile.length === 0) {
+        st.justDroppedId = null;
+        advanceTurn();
+        return;
+      }
+      // Draw from top of drawPile via pop() so drawPile[0] (peeked bottom card) is drawn last!
+      const flipped = st.drawPile.pop();
+      if (st.bottomCard && flipped.id === st.bottomCard.id) {
+        st.bottomCardDrawn = true;
+      }
+      st.flippedCard = flipped;
+      SoundFX.cardDeal();
+
+      const matchIndices = [];
+      st.table.forEach((tc, i) => { if (canMatch(flipped, tc)) matchIndices.push(i); });
+
+      if (matchIndices.length === 0) {
+        st.lastLog = `翻開 ${SUIT_MAP[flipped.suit].sym}${rankLabel(flipped.rank)} — 無法配對，留置海底！`;
+        render();
+        TimerMgr.after(() => {
+          st.table.push(flipped);
+          st.flippedCard = null;
+          st.justDroppedId = null;
+          advanceTurn();
+        }, Math.max(580, App.aiDelay * 0.8));
+      } else if (matchIndices.length === 1 || pIdx > 0) {
+        let bestTIdx = matchIndices[0];
+        if (matchIndices.length > 1) {
+          matchIndices.sort((a, b) => {
+            const diff = cardPoints(st.table[b]) - cardPoints(st.table[a]);
+            if (diff !== 0) return diff;
+            return (SUIT_MAP[st.table[b].suit].color === 'red' ? 1 : 0) - (SUIT_MAP[st.table[a].suit].color === 'red' ? 1 : 0);
+          });
+          bestTIdx = matchIndices[0];
+        }
+        const matchedWithJustDropped = st.justDroppedId && st.table[bestTIdx].id === st.justDroppedId;
+        st.lastLog = `翻開 ${SUIT_MAP[flipped.suit].sym}${rankLabel(flipped.rank)}！${matchedWithJustDropped ? '剛好與剛丟進海底的牌湊成 10 點！' : `成功配對海底的 ${SUIT_MAP[st.table[bestTIdx].suit].sym}${rankLabel(st.table[bestTIdx].rank)}！`}`;
+        render();
+        TimerMgr.after(() => resolveFlipChoice(pIdx, bestTIdx), Math.max(580, App.aiDelay * 0.8));
+      } else {
+        // Human player gets to choose when 2+ sea cards match the flipped card!
+        st.phase = 'PLAYER_FLIP_CHOOSE';
+        App.setTurnBanner(`✨ 翻開 ${SUIT_MAP[flipped.suit].sym}${rankLabel(flipped.rank)}！海底有 ${matchIndices.length} 張可配，請點擊你想撿走的海底牌！`, 'amber');
+        st.lastLog = `翻開 ${SUIT_MAP[flipped.suit].sym}${rankLabel(flipped.rank)}，請從海底亮綠光的牌中挑選一張收回！`;
+        render();
+      }
+    }
+
+    function resolveFlipChoice(pIdx, tIdx) {
+      st.phase = 'ANIMATING';
+      const flipped = st.flippedCard;
+      st.flippedCard = null;
+      st.justDroppedId = null;
+      const matched = st.table.splice(tIdx, 1)[0];
+      st.captured[pIdx].push(flipped, matched);
+      const pts = cardPoints(flipped) + cardPoints(matched);
+      if (pts > 0) SoundFX.success();
+      else SoundFX.cardPlay();
+      st.lastLog = `${AI_CHARACTERS[pIdx].short} 翻牌配對收回 ${SUIT_MAP[flipped.suit].sym}${rankLabel(flipped.rank)} + ${SUIT_MAP[matched.suit].sym}${rankLabel(matched.rank)}（+${pts}分）！`;
+      render();
+      TimerMgr.after(() => advanceTurn(), Math.max(460, App.aiDelay * 0.65));
+    }
+
+    function advanceTurn() {
+      const allEmpty = st.hands.every(h => h.length === 0) && st.drawPile.length === 0;
+      if (allEmpty) {
+        st.phase = 'GAME_OVER';
+        render();
+        showResult();
+        return;
+      }
+      st.turn = (st.turn + 1) % st.count;
+      let guard = 0;
+      while (st.hands[st.turn].length === 0 && guard < st.count) {
+        st.turn = (st.turn + 1) % st.count;
+        guard++;
+      }
+      if (st.turn === 0) {
+        st.phase = 'PLAYER_HAND';
+        App.setTurnBanner('♥️ 輪到你出牌！點擊手牌查看海底配對提示', 'green');
+        render();
+      } else {
+        st.phase = 'AI_TURN';
+        App.setTurnBanner(`⏳ ${AI_CHARACTERS[st.turn].name} 正在算 10 點配對...`, 'blue');
+        render();
+        TimerMgr.after(() => aiPlay(st.turn), App.aiDelay);
+      }
+    }
+
+    function aiPlay(pIdx) {
+      const hand = st.hands[pIdx];
+      let bestMove = null;
+      let bestGain = -1;
+      for (let h = 0; h < hand.length; h++) {
+        for (let t = 0; t < st.table.length; t++) {
+          if (canMatch(hand[h], st.table[t])) {
+            const gain = cardPoints(hand[h]) + cardPoints(st.table[t]);
+            const redBonus = (SUIT_MAP[st.table[t].suit].color === 'red' ? 0.5 : 0);
+            if (gain + redBonus > bestGain) {
+              bestGain = gain + redBonus;
+              bestMove = { h, t };
+            }
+          }
+        }
+      }
+      if (bestMove) {
+        playHandToTable(pIdx, bestMove.h, bestMove.t);
+      } else {
+        let worstH = 0;
+        let minPts = 999;
+        hand.forEach((c, i) => {
+          const p = cardPoints(c);
+          if (p < minPts) { minPts = p; worstH = i; }
+        });
+        playHandToTable(pIdx, worstH, null);
+      }
+    }
+
+    function showResult() {
+      const totals = Array.from({ length: st.count }, (_, i) => ({
+        idx: i,
+        score: scoreList(st.captured[i]),
+        scoringCards: st.captured[i].filter(c => cardPoints(c) > 0)
+      })).sort((a, b) => b.score - a.score);
+
+      const won = totals[0].idx === 0;
+      const myScore = totals.find(t => t.idx === 0).score;
+      const sumAllPlayers = totals.reduce((s, t) => s + t.score, 0);
+      const tableLeftScore = scoreList(st.table);
+      const grandTotal = sumAllPlayers + tableLeftScore;
+      const stars = won ? (myScore >= 90 ? 3 : myScore >= 70 ? 2 : 1) : (myScore >= 50 ? 1 : 0);
+
+      const detailsHTML = `
+        ${totals.map((t, rank) => `
+          <div class="py-2.5 border-b border-amber-100">
+            <div class="flex justify-between items-center font-black">
+              <span>${rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : '🎈'} ${AI_CHARACTERS[t.idx].name}</span>
+              <span class="text-rose-600 text-lg">${t.score} 分</span>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-1">
+              ${t.scoringCards.length ? t.scoringCards.map(c =>
+                `<span class="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-xs font-bold ${SUIT_MAP[c.suit].color === 'red' ? 'text-rose-600' : 'text-slate-900'}">${SUIT_MAP[c.suit].sym}${rankLabel(c.rank)}(${cardPoints(c)})</span>`
+              ).join('') : '<span class="text-xs text-slate-400">無得分牌</span>'}
+            </div>
+          </div>
+        `).join('')}
+        ${st.table.length ? `
+          <div class="py-2 border-b border-amber-100">
+            <div class="flex justify-between items-center text-xs sm:text-sm font-black text-slate-700">
+              <span>🌊 海底未撿走牌（剩 ${st.table.length} 張）</span>
+              <span class="text-amber-700">${tableLeftScore} 分</span>
+            </div>
+            <div class="flex flex-wrap gap-1 mt-1">
+              ${st.table.map(c =>
+                `<span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-xs font-bold ${SUIT_MAP[c.suit].color === 'red' ? 'text-rose-600' : 'text-slate-800'}">${SUIT_MAP[c.suit].sym}${rankLabel(c.rank)}(${cardPoints(c)})</span>`
+              ).join('')}
+            </div>
+          </div>
+        ` : ''}
+        <div class="mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs sm:text-sm font-black text-amber-900 flex flex-wrap justify-between gap-1">
+          <span>✅ 240分完整對帳：玩家總分 ${sumAllPlayers} 分 ＋ 海底未撿走牌 ${tableLeftScore} 分</span>
+          <span class="text-emerald-700">＝ ${grandTotal} / 240 分</span>
+        </div>
+      `;
+
+      App.showGameOverModal({
+        gameId: 'jianhongdian',
+        won,
+        stars,
+        headline: won ? '算術撿紅點大獲全勝！' : `${AI_CHARACTERS[totals[0].idx].name} 奪得高分冠軍！`,
+        subtitle: `你的總得分：${myScore} 分（${st.count} 人局）`,
+        detailsHTML,
+        bestText: `最高 ${myScore} 分`
+      });
+    }
+
+    function render() {
+      const stage = document.getElementById('game-stage');
+      if (!stage) return;
+
+      const selectedCard = (st.phase === 'PLAYER_HAND' && st.selectedHandIdx !== null) ? st.hands[0][st.selectedHandIdx] : null;
+      const activeMatcher = st.phase === 'PLAYER_FLIP_CHOOSE' ? st.flippedCard : selectedCard;
+      const selectedMatches = selectedCard ? st.table.filter(tc => canMatch(selectedCard, tc)) : [];
+      const anyHandMatches = st.phase === 'PLAYER_HAND' && st.turn === 0
+        ? st.hands[0].some(hc => st.table.some(tc => canMatch(hc, tc)))
+        : false;
+
+      const opponents = [];
+      for (let i = 1; i < st.count; i++) opponents.push(i);
+
+      const oppColsClass = opponents.length === 1 ? 'grid-cols-1' : opponents.length === 2 ? 'grid-cols-2' : 'grid-cols-3';
+
+      stage.innerHTML = `
+        <!-- Mode & Tail-Player Memory Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/95 border-2 border-amber-400 rounded-2xl px-3 py-2 mb-2">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <span class="text-xs sm:text-sm font-black text-amber-950">人數模式：</span>
+            ${[4, 3, 2].map(n => `
+              <button onclick="GameJianHongDian.init(${n})" class="px-2.5 sm:px-3 py-1 rounded-xl text-xs sm:text-sm font-black border-2 transition ${st.count === n ? 'bg-rose-600 text-white border-rose-800 shadow' : 'bg-white text-slate-700 border-amber-300 hover:bg-amber-100'}">
+                ${n}人局 (${n === 4 ? 6 : n === 3 ? 8 : 12}張)
+              </button>
+            `).join('')}
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs font-black">
+            <span class="px-2.5 py-1 rounded-xl bg-rose-100 text-rose-800 border border-rose-300">
+              ✂️ 尾家：${AI_CHARACTERS[st.tailPlayer].short}${st.tailPlayer === 0 && st.bottomCard
+                ? `｜底牌記憶：${SUIT_MAP[st.bottomCard.suit].sym}${rankLabel(st.bottomCard.rank)} (${cardPoints(st.bottomCard)}分)${st.bottomCardDrawn ? ' [已翻出]' : ' [牌堆最底]'}`
+                : '（已切牌偷看最底牌）'}
+            </span>
+            <span class="hidden sm:inline text-amber-900">總分 240 分</span>
+          </div>
+        </div>
+
+        <!-- Felt Table Arena -->
+        <div class="table-felt flex-1 rounded-3xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+          <!-- Opponents Row -->
+          <div class="grid ${oppColsClass} gap-2 justify-items-center pt-4">
+            ${opponents.map(i => {
+              const highCards = st.captured[i].filter(c => cardPoints(c) >= 10);
+              const miniCaptured = highCards.length
+                ? `<div class="flex flex-wrap justify-center gap-1 mt-1 max-w-[165px]">
+                    ${highCards.slice(-5).map(c => `<span class="px-1.5 py-0.2 rounded text-[10px] font-black ${c.suit === 'S' ? 'bg-slate-900 text-amber-300' : 'bg-rose-600 text-white'}">${SUIT_MAP[c.suit].sym}${rankLabel(c.rank)}</span>`).join('')}
+                   </div>`
+                : '';
+              return renderOpponentSeat(
+                i,
+                `手牌 ${st.hands[i].length} 張`,
+                `目前 ${scoreList(st.captured[i])} 分`,
+                st.turn === i && st.phase !== 'GAME_OVER',
+                st.bubbles[i],
+                miniCaptured
+              );
+            }).join('')}
+          </div>
+
+          <!-- Center Draw Pile + Flipped Spotlight + Sea Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+            <!-- Draw Pile & Flipped Card Area -->
+            <div class="md:col-span-4 bg-black/25 rounded-2xl p-3 border-2 border-emerald-300/40 flex items-center justify-around gap-2">
+              <div class="flex flex-col items-center">
+                <div class="text-xs font-black text-amber-200 mb-1">翻牌牌組</div>
+                <div class="relative flex items-center justify-center">
+                  ${st.drawPile.length > 0
+                    ? renderCardHTML(null, { faceDown: true, size: 'sm' })
+                    : `<div class="w-14 h-20 rounded-xl border-2 border-dashed border-emerald-300/40 flex items-center justify-center text-xs font-bold text-emerald-200/70">已翻完</div>`}
+                </div>
+                <div class="text-xs font-black text-emerald-100 mt-1">剩 ${st.drawPile.length} 張</div>
+              </div>
+
+              <div class="flex flex-col items-center">
+                <div class="text-xs font-black text-amber-200 mb-1">目前翻開</div>
+                <div class="min-w-[64px] min-h-[88px] flex items-center justify-center">
+                  ${st.flippedCard
+                    ? renderCardHTML(st.flippedCard, {
+                        size: 'sm',
+                        animate: true,
+                        badge: cardPoints(st.flippedCard) > 0 ? `${cardPoints(st.flippedCard)}分` : '',
+                        badgeClass: st.flippedCard.suit === 'S' ? 'bg-slate-900 text-amber-300' : 'bg-rose-600 text-white'
+                      })
+                    : `<div class="w-14 h-20 rounded-xl border-2 border-dashed border-emerald-300/40 flex items-center justify-center text-[11px] font-bold text-emerald-200/60 text-center px-1">等待翻牌</div>`}
+                </div>
+                <div class="text-[11px] font-bold text-amber-200/90 mt-1">${st.phase === 'PLAYER_FLIP_CHOOSE' ? '👆 請選海底牌' : '翻牌配對區'}</div>
+              </div>
+            </div>
+
+            <!-- Sea Cards Area -->
+            <div class="md:col-span-8 bg-black/25 rounded-2xl p-3 border-2 border-emerald-300/40 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs sm:text-sm font-black text-amber-200">🌊 海底牌區（共 ${st.table.length} 張）</span>
+                <span class="text-[11px] sm:text-xs font-bold text-emerald-200">
+                  ${activeMatcher ? '🟢 點擊發綠光的海底牌即可配對收回！' : 'A+9・2+8・3+7・4+6・5+5・10/J/Q/K配同點'}
+                </span>
+              </div>
+              <div class="flex flex-wrap justify-center items-center gap-2 sm:gap-2.5 min-h-[104px] py-1">
+                ${st.table.length > 0 ? st.table.map((tc, tIdx) => {
+                  const isTarget = activeMatcher ? canMatch(activeMatcher, tc) : false;
+                  const pts = cardPoints(tc);
+                  const isJustDropped = st.justDroppedId === tc.id;
+                  return renderCardHTML(tc, {
+                    highlightTarget: isTarget,
+                    animate: isJustDropped,
+                    badge: isJustDropped ? '剛丟入' : pts > 0 ? `${pts}分` : '',
+                    badgeClass: isJustDropped ? 'bg-sky-600 text-white' : tc.suit === 'S' ? 'bg-slate-900 text-amber-300' : 'bg-rose-600 text-white',
+                    onclick: `GameJianHongDian.clickTableCard(${tIdx})`
+                  });
+                }).join('') : `<span class="text-emerald-200/70 font-bold text-sm">海底目前清空！</span>`}
+              </div>
+            </div>
+          </div>
+
+          <!-- Status Log -->
+          <div class="bg-black/30 text-amber-100 text-center text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl">
+            ${st.lastLog}
+          </div>
+
+          <!-- Player Hand & Action Panel -->
+          <div class="bg-amber-50/95 rounded-2xl p-3 border-3 border-amber-500 space-y-2">
+            ${st.misclickWarnCardIdx !== null && selectedCard ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-100 border-2 border-amber-500 rounded-xl px-3 py-2 animate-pop">
+                <div class="text-xs sm:text-sm font-black text-amber-950">
+                  ⚠️ 防呆提醒：你手上有可以湊 10 點撿分的牌喔！確定要改丟【${SUIT_MAP[selectedCard.suit].sym}${rankLabel(selectedCard.rank)}】進海底嗎？
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="GameJianHongDian.cancelMisclickDiscard()" class="arcade-btn bg-emerald-600 text-white rounded-xl px-3 py-1 text-xs sm:text-sm font-black">↩️ 改選可配對的牌</button>
+                  <button onclick="GameJianHongDian.confirmMisclickDiscard()" class="arcade-btn bg-rose-600 text-white rounded-xl px-3 py-1 text-xs sm:text-sm font-black">📥 仍要丟出這張</button>
+                </div>
+              </div>
+            ` : ''}
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-black text-sm sm:text-base text-rose-700">你的得分：${scoreList(st.captured[0])} 分</span>
+                <span class="text-xs font-bold text-slate-600">（已收 ${st.captured[0].length} 張）</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${st.phase === 'PLAYER_HAND' && st.turn === 0 && selectedCard && st.misclickWarnCardIdx === null ? (
+                  selectedMatches.length === 0
+                    ? `<button onclick="GameJianHongDian.confirmSelectedAction()" class="arcade-btn bg-amber-600 text-white rounded-xl px-4 py-1.5 text-xs sm:text-sm font-black">📥 確認丟入海底並翻牌</button>`
+                    : selectedMatches.length === 1
+                      ? `<button onclick="GameJianHongDian.confirmSelectedAction()" class="arcade-btn bg-emerald-600 text-white rounded-xl px-4 py-1.5 text-xs sm:text-sm font-black">✨ 撿取海底 ${SUIT_MAP[selectedMatches[0].suit].sym}${rankLabel(selectedMatches[0].rank)}</button>`
+                      : `<span class="px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-black border border-emerald-400">👆 海底有 ${selectedMatches.length} 張可配，請直接點選海底牌！</span>`
+                ) : (
+                  `<span class="text-xs font-bold text-slate-600">${anyHandMatches ? '🟢 綠框手牌可與海底湊 10 點配對' : st.phase === 'PLAYER_HAND' && st.turn === 0 ? '目前無可配對牌，請選 1 張手牌丟入海底再翻牌' : ''}</span>`
+                )}
+              </div>
+            </div>
+
+            <div class="hand-row spread-hand">
+              ${st.hands[0].map((c, idx) => {
+                const isMyTurn = st.phase === 'PLAYER_HAND' && st.turn === 0;
+                const canPair = isMyTurn && st.table.some(tc => canMatch(c, tc));
+                const pts = cardPoints(c);
+                return renderCardHTML(c, {
+                  playable: canPair,
+                  selectable: isMyTurn,
+                  selected: isMyTurn && st.selectedHandIdx === idx,
+                  disabled: !isMyTurn,
+                  badge: pts > 0 ? `${pts}分` : '',
+                  badgeClass: c.suit === 'S' ? 'bg-slate-900 text-amber-300' : 'bg-rose-600 text-white',
+                  onclick: `GameJianHongDian.selectHandCard(${idx})`
+                });
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return {
+      init,
+      revealCutBottomCard,
+      startAfterPeek,
+      selectHandCard,
+      cancelMisclickDiscard,
+      confirmMisclickDiscard,
+      clickTableCard,
+      confirmSelectedAction
+    };
+  })();
+
+
+  /* ============================================================================
+     GAME 3: 排七接龍 (秩序島)
+     ============================================================================ */
+  const GameSevens = (() => {
+    let st = {};
+
+    function init() {
+      TimerMgr.clearAll();
+      const deck = shuffleDeck(createDeck());
+      const hands = [deck.slice(0, 13), deck.slice(13, 26), deck.slice(26, 39), deck.slice(39, 52)];
+      // Sort each hand by suit then rank
+      const suitIdx = { S: 0, H: 1, D: 2, C: 3 };
+      hands.forEach(h => h.sort((a, b) => suitIdx[a.suit] - suitIdx[b.suit] || a.rank - b.rank));
+
+      // Find holder of Spade 7
+      let starter = 0;
+      for (let i = 0; i < 4; i++) {
+        if (hands[i].some(c => c.suit === 'S' && c.rank === 7)) { starter = i; break; }
+      }
+
+      st = {
+        hands,
+        covered: [[], [], [], []],
+        board: { S: null, H: null, D: null, C: null }, // { low, high }
+        turn: starter,
+        firstMove: true,
+        lastLog: `持有黑桃 7 (♠7) 的 ${AI_CHARACTERS[starter].name} 先出牌！`,
+        bubbles: ['', '', '', ''],
+        gameOver: false
+      };
+
+      render();
+      runTurn();
+    }
+
+    function isCardPlayable(card) {
+      if (st.firstMove) return card.suit === 'S' && card.rank === 7;
+      const b = st.board[card.suit];
+      if (!b) return card.rank === 7;
+      return card.rank === b.low - 1 || card.rank === b.high + 1;
+    }
+
+    function getPlayableCards(hand) {
+      return hand.filter(c => isCardPlayable(c));
+    }
+
+    function setBubble(idx, msg) {
+      st.bubbles[idx] = msg;
+      render();
+      TimerMgr.after(() => {
+        if (st.bubbles[idx] === msg) { st.bubbles[idx] = ''; render(); }
+      }, 2000);
+    }
+
+    function runTurn() {
+      if (st.gameOver) return;
+      if (st.hands.every(h => h.length === 0)) {
+        st.gameOver = true;
+        render();
+        showResult();
+        return;
+      }
+
+      const hand = st.hands[st.turn];
+      const playable = getPlayableCards(hand);
+
+      if (st.turn === 0) {
+        if (playable.length > 0) {
+          App.setTurnBanner(st.firstMove ? '7️⃣ 你持有黑桃 7！請點擊 ♠7 開啟排七接龍！' : '🟢 輪到你出牌！點擊發綠光的牌接龍（有牌可出不可蓋牌）', 'green');
+        } else {
+          App.setTurnBanner('🙈 無牌可接龍！進入【蓋牌模式】— 請選擇一張點數較小的牌蓋下', 'amber');
+        }
+        render();
+      } else {
+        App.setTurnBanner(`⏳ 輪到 ${AI_CHARACTERS[st.turn].name} 思考出牌...`, 'blue');
+        render();
+        TimerMgr.after(() => aiAct(st.turn), App.aiDelay);
+      }
+    }
+
+    function playerClickCard(idx) {
+      if (st.gameOver || st.turn !== 0) return;
+      const hand = st.hands[0];
+      const card = hand[idx];
+      const playable = getPlayableCards(hand);
+
+      if (playable.length > 0) {
+        if (!isCardPlayable(card)) {
+          App.showToast('手中還有可接龍的牌，不能蓋牌或出這張喔！', 'warn');
+          return;
+        }
+        executePlay(0, idx, false);
+      } else {
+        // Cover mode
+        executePlay(0, idx, true);
+      }
+    }
+
+    function aiAct(pIdx) {
+      const hand = st.hands[pIdx];
+      const playable = getPlayableCards(hand);
+      if (playable.length > 0) {
+        // Smart AI: prefer cards closer to extremities or cards where AI holds neighbors
+        playable.sort((a, b) => {
+          const score = c => {
+            let s = Math.abs(c.rank - 7); // pushing toward ends helps clear high/low
+            const sameSuit = hand.filter(x => x.suit === c.suit);
+            if (c.rank < 7 && sameSuit.some(x => x.rank < c.rank)) s += 4;
+            if (c.rank > 7 && sameSuit.some(x => x.rank > c.rank)) s += 4;
+            return s;
+          };
+          return score(b) - score(a);
+        });
+        const chosen = playable[0];
+        executePlay(pIdx, hand.indexOf(chosen), false);
+      } else {
+        // Cover lowest point card (or A/2)
+        let bestCoverIdx = 0;
+        let lowest = 99;
+        hand.forEach((c, i) => {
+          if (c.rank < lowest) { lowest = c.rank; bestCoverIdx = i; }
+        });
+        executePlay(pIdx, bestCoverIdx, true);
+      }
+    }
+
+    function executePlay(pIdx, cardIdx, isCover) {
+      const card = st.hands[pIdx].splice(cardIdx, 1)[0];
+      if (isCover) {
+        st.covered[pIdx].push(card);
+        SoundFX.fail();
+        st.lastLog = `🙈 ${AI_CHARACTERS[pIdx].name} 無牌可出，蓋下 1 張牌！`;
+        if (pIdx > 0) setBubble(pIdx, '糟糕，沒牌可接只好蓋牌了...');
+      } else {
+        const b = st.board[card.suit];
+        if (!b) st.board[card.suit] = { low: 7, high: 7 };
+        else if (card.rank < b.low) b.low = card.rank;
+        else if (card.rank > b.high) b.high = card.rank;
+        st.firstMove = false;
+        SoundFX.cardPlay();
+        st.lastLog = `✅ ${AI_CHARACTERS[pIdx].name} 接龍打出 ${SUIT_MAP[card.suit].sym}${rankLabel(card.rank)}！`;
+        if (pIdx > 0 && (card.rank === 1 || card.rank === 13)) setBubble(pIdx, `漂亮！${SUIT_MAP[card.suit].sym}${rankLabel(card.rank)} 順利接尾！`);
+      }
+
+      st.turn = (pIdx + 1) % 4;
+      render();
+      TimerMgr.after(() => runTurn(), 220);
+    }
+
+    function sumCovered(arr) {
+      return arr.reduce((s, c) => s + c.rank, 0);
+    }
+
+    function showResult() {
+      const results = [0, 1, 2, 3].map(i => ({
+        idx: i,
+        pts: sumCovered(st.covered[i]),
+        cards: st.covered[i]
+      })).sort((a, b) => a.pts - b.pts);
+
+      const won = results[0].idx === 0;
+      const myPts = results.find(r => r.idx === 0).pts;
+      const stars = won ? (myPts === 0 ? 3 : myPts <= 10 ? 2 : 1) : (myPts <= 15 ? 1 : 0);
+
+      const detailsHTML = results.map((r, rank) => `
+        <div class="py-2.5 border-b border-amber-100 last:border-0">
+          <div class="flex justify-between items-center font-black">
+            <span>${rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : '💣'} ${AI_CHARACTERS[r.idx].name}</span>
+            <span class="${r.pts === 0 ? 'text-emerald-600' : 'text-rose-600'} text-lg">蓋牌 ${r.pts} 點（${r.cards.length} 張）</span>
+          </div>
+          <div class="flex flex-wrap gap-1 mt-1">
+            ${r.cards.length ? r.cards.map(c => `<span class="px-1.5 py-0.5 rounded bg-slate-100 border text-xs font-bold ${SUIT_MAP[c.suit].color === 'red' ? 'text-rose-600' : 'text-slate-900'}">${SUIT_MAP[c.suit].sym}${rankLabel(c.rank)}(${c.rank})</span>`).join('') : '<span class="text-xs font-bold text-emerald-600">✨ 完美零蓋牌！</span>'}
+          </div>
+        </div>
+      `).join('');
+
+      App.showGameOverModal({
+        gameId: 'sevens',
+        won,
+        stars,
+        headline: myPts === 0 && won ? '🌟 零蓋牌完美通關！' : won ? '排七接龍大勝利！' : `${AI_CHARACTERS[results[0].idx].name} 蓋牌點數最低獲勝！`,
+        subtitle: `你的蓋牌總點數：${myPts} 點（點數越低越強）`,
+        detailsHTML,
+        bestText: myPts === 0 ? '零蓋牌完美勝' : `蓋牌 ${myPts} 點`
+      });
+    }
+
+    function render() {
+      const stage = document.getElementById('game-stage');
+      if (!stage) return;
+
+      const myPlayable = st.turn === 0 ? getPlayableCards(st.hands[0]) : [];
+      const isCoverMode = st.turn === 0 && !st.gameOver && myPlayable.length === 0 && st.hands[0].length > 0;
+
+      const boardRowsHTML = ['S', 'H', 'D', 'C'].map(suitId => {
+        const s = SUIT_MAP[suitId];
+        const b = st.board[suitId];
+        const isRed = s.color === 'red';
+        const cells = [];
+        for (let r = 1; r <= 13; r++) {
+          const placed = b && r >= b.low && r <= b.high;
+          const isEdge = b ? (r === b.low - 1 || r === b.high + 1) : (r === 7);
+          const isSeven = r === 7;
+          let cls = 'bg-black/20 text-white/25 border-white/10';
+          if (placed) {
+            cls = `bg-white ${isRed ? 'text-red-600' : 'text-slate-900'} border-slate-300 shadow`;
+          } else if (isEdge && (!st.firstMove || (suitId === 'S' && r === 7))) {
+            cls = 'bg-emerald-400/30 text-emerald-200 border-emerald-300 border-dashed';
+          }
+          cells.push(`<div class="seven-pill ${cls} ${isSeven ? 'ring-2 ring-amber-300' : ''}">${rankLabel(r)}</div>`);
+        }
+        return `
+          <div class="flex items-center gap-1.5 overflow-x-auto py-0.5">
+            <div class="w-8 h-9 sm:w-10 sm:h-11 rounded-xl bg-white/95 border-2 border-slate-300 flex items-center justify-center text-xl sm:text-2xl font-black shrink-0 ${isRed ? 'text-red-600' : 'text-slate-900'}">${s.sym}</div>
+            <div class="flex items-center gap-1 flex-1 justify-between">${cells.join('')}</div>
+          </div>
+        `;
+      }).join('');
+
+      stage.innerHTML = `
+        <div class="table-felt flex-1 rounded-3xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+          <!-- AI Opponents -->
+          <div class="grid grid-cols-3 gap-2 justify-items-center pt-4">
+            ${[1, 2, 3].map(i => renderOpponentSeat(
+              i,
+              `手牌 ${st.hands[i].length} 張`,
+              `已蓋牌 ${st.covered[i].length} 張`,
+              st.turn === i,
+              st.bubbles[i]
+            )).join('')}
+          </div>
+
+          <!-- 4 Suit Sequences Board -->
+          <div class="bg-black/25 rounded-2xl p-2.5 sm:p-4 border-2 border-emerald-300/40 space-y-1.5">
+            <div class="flex justify-between text-[11px] sm:text-xs font-bold text-emerald-200 px-1">
+              <span>◀ 向左接龍 (6 → A)</span>
+              <span>⭐ 以 7 為中心展開</span>
+              <span>向右接龍 (8 → K) ▶</span>
+            </div>
+            ${boardRowsHTML}
+          </div>
+
+          <!-- Status Log -->
+          <div class="bg-black/30 text-amber-100 text-center text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl">
+            ${st.lastLog}
+          </div>
+
+          <!-- Player Hand -->
+          <div class="bg-amber-50/95 rounded-2xl p-3 border-3 ${isCoverMode ? 'border-rose-500 ring-4 ring-rose-300/60' : 'border-amber-500'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <div class="font-black text-sm sm:text-base text-slate-900">
+                你的手牌（${st.hands[0].length} 張）｜已蓋牌：${st.covered[0].length} 張（${sumCovered(st.covered[0])} 點）
+                <span class="text-xs font-bold text-slate-500 ml-1">（蓋牌計點：A=1・2~10・J=11・Q=12・K=13）</span>
+              </div>
+              ${isCoverMode
+                ? `<span class="px-3 py-1 rounded-full bg-rose-600 text-white text-xs sm:text-sm font-black animate-pulse">🙈 蓋牌模式：請選 1 張手牌蓋下</span>`
+                : st.turn === 0 ? `<span class="text-xs sm:text-sm font-black text-emerald-700">🟢 請點擊發綠光的牌接龍（有牌必出）</span>` : ''}
+            </div>
+            <div class="hand-row">
+              ${st.hands[0].map((c, idx) => {
+                const ok = st.turn === 0 && isCardPlayable(c);
+                return renderCardHTML(c, {
+                  playable: ok,
+                  selectable: isCoverMode,
+                  disabled: st.turn !== 0 || (!isCoverMode && !ok),
+                  badge: isCoverMode ? `${c.rank}點` : '',
+                  badgeClass: 'bg-rose-600 text-white',
+                  onclick: `GameSevens.playerClickCard(${idx})`
+                });
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return { init, playerClickCard };
+  })();
+
+
+  /* ============================================================================
+     GAME 4: 拱豬 (秘境島)
+     ============================================================================ */
+  const GameGongZhu = (() => {
+    let st = {};
+
+    function rankPower(r) { return r === 1 ? 14 : r; } // A > K > Q > ... > 2
+
+    function heartPenalty(rank) {
+      if (rank === 1) return -50;
+      if (rank === 13) return -40;
+      if (rank === 12) return -30;
+      if (rank === 11) return -20;
+      if (rank === 10) return -10;
+      if (rank === 4) return -10; // 正文勘誤：紅心 4 計 -10 分，13張紅心合計剛好 -200 分
+      return -rank; // 9,8,7,6,5,3,2 依牌面負分
+    }
+
+    function specialBadge(card) {
+      if (card.suit === 'S' && card.rank === 12) return { text: '🐷 -100', cls: 'bg-purple-700 text-white' };
+      if (card.suit === 'D' && card.rank === 11) return { text: '🐑 +100', cls: 'bg-emerald-600 text-white' };
+      if (card.suit === 'C' && card.rank === 10) return { text: '✨ x2', cls: 'bg-amber-500 text-white' };
+      if (card.suit === 'H') return { text: `${heartPenalty(card.rank)}`, cls: 'bg-rose-600 text-white' };
+      return null;
+    }
+
+    function isScoringCard(c) {
+      return c.suit === 'H' || (c.suit === 'S' && c.rank === 12) || (c.suit === 'D' && c.rank === 11) || (c.suit === 'C' && c.rank === 10);
+    }
+
+    function computeFinalScore(collected) {
+      const hearts = collected.filter(c => c.suit === 'H');
+      const hasPig = collected.some(c => c.suit === 'S' && c.rank === 12);
+      const hasSheep = collected.some(c => c.suit === 'D' && c.rank === 11);
+      const hasDouble = collected.some(c => c.suit === 'C' && c.rank === 10);
+      const allHearts = hearts.length === 13;
+
+      if (allHearts && hasPig && hasSheep && hasDouble) {
+        return { total: 1000, tag: '🔥 超級大滿貫 +1000！' };
+      }
+      if (allHearts) {
+        let posPart = 200 + (hasPig ? 100 : 0);
+        let negPart = hasSheep ? -100 : 0;
+        if (hasDouble) {
+          if (negPart === 0) return { total: posPart + 50, tag: '🌈 全紅豬羊變色 + 梅花10無負分(+50)！' };
+          return { total: posPart + negPart * 2, tag: '🌈 全紅豬羊變色 + 梅花10負分加倍！' };
+        }
+        return { total: posPart + negPart, tag: '🌈 全紅 +200 豬羊變色！' };
+      }
+      const heartSum = hearts.reduce((s, c) => s + heartPenalty(c.rank), 0);
+      const negSum = heartSum + (hasPig ? -100 : 0);
+      const posSum = hasSheep ? 100 : 0;
+      if (hasDouble) {
+        if (negSum === 0) {
+          return { total: posSum + 50, tag: '✨ 梅花10 無負分 +50' };
+        }
+        // 僅將負分加倍，方塊 J 羊維持 +100
+        return { total: negSum * 2 + posSum, tag: '💥 梅花10 負分加倍 ×2' };
+      }
+      return { total: negSum + posSum, tag: '' };
+    }
+
+    function init() {
+      TimerMgr.clearAll();
+      const deck = shuffleDeck(createDeck());
+      const hands = [deck.slice(0, 13), deck.slice(13, 26), deck.slice(26, 39), deck.slice(39, 52)];
+      const suitIdx = { S: 0, H: 1, D: 2, C: 3 };
+      hands.forEach(h => h.sort((a, b) => suitIdx[a.suit] - suitIdx[b.suit] || rankPower(b.rank) - rankPower(a.rank)));
+
+      let starter = 0;
+      for (let i = 0; i < 4; i++) {
+        if (hands[i].some(c => c.suit === 'S' && c.rank === 7)) { starter = i; break; }
+      }
+
+      st = {
+        hands,
+        collected: [[], [], [], []],
+        trick: [], // [{ playerIdx, card }]
+        leadSuit: null,
+        turn: starter,
+        trickNum: 1,
+        resolving: false,
+        lastLog: `由持有黑桃 7 的 ${AI_CHARACTERS[starter].name} 先出第 1 墩（可出任意牌）！`,
+        bubbles: ['', '', '', ''],
+        gameOver: false
+      };
+
+      render();
+      runTurn();
+    }
+
+    function setBubble(idx, msg) {
+      st.bubbles[idx] = msg;
+      render();
+      TimerMgr.after(() => {
+        if (st.bubbles[idx] === msg) { st.bubbles[idx] = ''; render(); }
+      }, 2100);
+    }
+
+    function getLegalCards(hand) {
+      if (!st.leadSuit) return hand;
+      const same = hand.filter(c => c.suit === st.leadSuit);
+      return same.length > 0 ? same : hand;
+    }
+
+    function runTurn() {
+      if (st.gameOver || st.resolving) return;
+      if (st.turn === 0) {
+        const hasLead = st.leadSuit && st.hands[0].some(c => c.suit === st.leadSuit);
+        App.setTurnBanner(
+          !st.leadSuit
+            ? `🐷 第 ${st.trickNum} 墩由你先攻！可出任意一張牌`
+            : hasLead
+              ? `🃏 請跟出【${SUIT_MAP[st.leadSuit].name} ${SUIT_MAP[st.leadSuit].sym}】花色的牌`
+              : `😈 你沒有 ${SUIT_MAP[st.leadSuit].name}！可以自由「墊牌」（趁機丟掉黑桃Q或紅心！）`,
+          hasLead ? 'green' : !st.leadSuit ? 'purple' : 'amber'
+        );
+        render();
+      } else {
+        App.setTurnBanner(`⏳ 第 ${st.trickNum} 墩：${AI_CHARACTERS[st.turn].name} 正在思考...`, 'blue');
+        render();
+        TimerMgr.after(() => aiPlay(st.turn), App.aiDelay);
+      }
+    }
+
+    function playerClickCard(idx) {
+      if (st.gameOver || st.resolving || st.turn !== 0) return;
+      const card = st.hands[0][idx];
+      const legal = getLegalCards(st.hands[0]);
+      if (!legal.includes(card)) {
+        App.showToast(`必須優先跟出 ${SUIT_MAP[st.leadSuit].name} 花色的牌喔！`, 'warn');
+        return;
+      }
+      playCard(0, idx);
+    }
+
+    function aiPlay(pIdx) {
+      const hand = st.hands[pIdx];
+      const legal = getLegalCards(hand);
+      let chosen = legal[0];
+
+      if (!st.leadSuit) {
+        // Lead: avoid leading high hearts or spade Q/K/A; lead safe low non-heart
+        const safe = legal.filter(c => c.suit !== 'H' && !(c.suit === 'S' && rankPower(c.rank) >= 12) && !(c.suit === 'C' && c.rank === 10));
+        if (safe.length) {
+          safe.sort((a, b) => rankPower(a.rank) - rankPower(b.rank));
+          chosen = safe[0];
+        } else {
+          chosen = [...legal].sort((a, b) => rankPower(a.rank) - rankPower(b.rank))[0];
+        }
+      } else if (legal[0].suit === st.leadSuit) {
+        // Following suit
+        const currentMax = Math.max(...st.trick.filter(t => t.card.suit === st.leadSuit).map(t => rankPower(t.card.rank)));
+        const hasSheepInTrick = st.trick.some(t => t.card.suit === 'D' && t.card.rank === 11);
+        const hasDangerInTrick = st.trick.some(t => t.card.suit === 'H' || (t.card.suit === 'S' && t.card.rank === 12));
+
+        if (hasSheepInTrick && !hasDangerInTrick) {
+          // Try to win the sheep!
+          const winners = legal.filter(c => rankPower(c.rank) > currentMax);
+          chosen = winners.length ? winners[winners.length - 1] : legal[legal.length - 1];
+        } else {
+          // Try to duck under currentMax
+          const under = legal.filter(c => rankPower(c.rank) < currentMax);
+          if (under.length) {
+            // Duck with highest safe card under currentMax (avoid playing Q of spades unless forced)
+            under.sort((a, b) => rankPower(b.rank) - rankPower(a.rank));
+            chosen = under[0];
+          } else {
+            // Must win or play lowest
+            const sorted = [...legal].sort((a, b) => rankPower(a.rank) - rankPower(b.rank));
+            // If last player and trick is clean, can dump high safe card; otherwise lowest
+            chosen = sorted[0];
+          }
+        }
+      } else {
+        // Void! Dump Pig (♠Q), then high Hearts, then ♣10!
+        const pig = legal.find(c => c.suit === 'S' && c.rank === 12);
+        const highHearts = legal.filter(c => c.suit === 'H').sort((a, b) => rankPower(b.rank) - rankPower(a.rank));
+        const dbl = legal.find(c => c.suit === 'C' && c.rank === 10);
+        if (pig) chosen = pig;
+        else if (highHearts.length) chosen = highHearts[0];
+        else if (dbl) chosen = dbl;
+        else chosen = [...legal].sort((a, b) => rankPower(b.rank) - rankPower(a.rank))[0];
+      }
+
+      playCard(pIdx, hand.indexOf(chosen));
+    }
+
+    function playCard(pIdx, idx) {
+      const card = st.hands[pIdx].splice(idx, 1)[0];
+      if (st.trick.length === 0) st.leadSuit = card.suit;
+      st.trick.push({ playerIdx: pIdx, card });
+      SoundFX.cardPlay();
+
+      if (pIdx > 0) {
+        if (card.suit === 'S' && card.rank === 12) setBubble(pIdx, '小心！黑桃 Q 豬豬送出！');
+        else if (card.suit === 'D' && card.rank === 11) setBubble(pIdx, '方塊 J 羊羊出現了，快搶！');
+      }
+
+      if (st.trick.length < 4) {
+        st.turn = (pIdx + 1) % 4;
+        render();
+        runTurn();
+      } else {
+        // Resolve trick
+        st.resolving = true;
+        render();
+        TimerMgr.after(() => resolveTrick(), Math.max(700, App.aiDelay));
+      }
+    }
+
+    function resolveTrick() {
+      let winEntry = st.trick[0];
+      for (const entry of st.trick) {
+        if (entry.card.suit === st.leadSuit && rankPower(entry.card.rank) > rankPower(winEntry.card.rank)) {
+          winEntry = entry;
+        }
+      }
+      const winner = winEntry.playerIdx;
+      const scoring = st.trick.map(t => t.card).filter(isScoringCard);
+      st.collected[winner].push(...scoring);
+
+      const gotPig = scoring.some(c => c.suit === 'S' && c.rank === 12);
+      const gotSheep = scoring.some(c => c.suit === 'D' && c.rank === 11);
+      if (gotPig) {
+        SoundFX.fail();
+        if (winner > 0) setBubble(winner, '啊啊啊！我吃到豬了 (-100)！');
+      } else if (gotSheep) {
+        SoundFX.success();
+        if (winner > 0) setBubble(winner, '太棒了！搶到方塊羊 +100！');
+      }
+
+      st.lastLog = `第 ${st.trickNum} 墩由 ${AI_CHARACTERS[winner].name} 以 ${SUIT_MAP[winEntry.card.suit].sym}${rankLabel(winEntry.card.rank)} 吃下！${scoring.length ? `（收下 ${scoring.length} 張計分牌）` : '（安全無分）'}`;
+      st.trick = [];
+      st.leadSuit = null;
+      st.resolving = false;
+      st.turn = winner;
+      st.trickNum++;
+
+      if (st.hands[0].length === 0) {
+        st.gameOver = true;
+        render();
+        showResult();
+      } else {
+        render();
+        runTurn();
+      }
+    }
+
+    function showResult() {
+      const results = [0, 1, 2, 3].map(i => {
+        const res = computeFinalScore(st.collected[i]);
+        return { idx: i, ...res, cards: st.collected[i] };
+      }).sort((a, b) => b.total - a.total);
+
+      const won = results[0].idx === 0;
+      const myRes = results.find(r => r.idx === 0);
+      const stars = won ? (myRes.total >= 100 ? 3 : myRes.total >= 0 ? 2 : 1) : (myRes.total >= 0 ? 1 : 0);
+
+      const detailsHTML = results.map((r, rank) => `
+        <div class="py-2.5 border-b border-amber-100 last:border-0">
+          <div class="flex justify-between items-center font-black">
+            <span>${rank === 0 ? '🥇' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : '🐷'} ${AI_CHARACTERS[r.idx].name} ${r.tag ? `<span class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">${r.tag}</span>` : ''}</span>
+            <span class="${r.total >= 0 ? 'text-emerald-600' : 'text-rose-600'} text-lg">${r.total > 0 ? '+' : ''}${r.total} 分</span>
+          </div>
+          <div class="flex flex-wrap gap-1 mt-1">
+            ${r.cards.length ? r.cards.map(c => {
+              const b = specialBadge(c);
+              return `<span class="px-1.5 py-0.5 rounded bg-slate-100 border text-xs font-bold ${SUIT_MAP[c.suit].color === 'red' ? 'text-rose-600' : 'text-slate-900'}">${SUIT_MAP[c.suit].sym}${rankLabel(c.rank)} ${b ? b.text : ''}</span>`;
+            }).join('') : '<span class="text-xs text-emerald-600 font-bold">零分全身而退！</span>'}
+          </div>
+        </div>
+      `).join('');
+
+      App.showGameOverModal({
+        gameId: 'gongzhu',
+        won,
+        stars,
+        headline: won ? '秘境拱豬大贏家！' : `${AI_CHARACTERS[results[0].idx].name} 獲得最高分！`,
+        subtitle: `你的最終分數：${myRes.total > 0 ? '+' : ''}${myRes.total} 分 ${myRes.tag}`,
+        detailsHTML,
+        bestText: `${myRes.total > 0 ? '+' : ''}${myRes.total} 分`
+      });
+    }
+
+    function renderMiniCollected(cards) {
+      if (!cards.length) return `<span class="text-[11px] text-emerald-200/70">尚未吃進計分牌</span>`;
+      return `<div class="flex flex-wrap justify-center gap-1 mt-1 max-w-[160px]">
+        ${cards.map(c => {
+          const isSpecial = (c.suit === 'S' && c.rank === 12) ? '🐷' : (c.suit === 'D' && c.rank === 11) ? '🐑' : (c.suit === 'C' && c.rank === 10) ? '✨' : '♥';
+          const bg = c.suit === 'S' ? 'bg-purple-700 text-white' : c.suit === 'D' ? 'bg-emerald-600 text-white' : c.suit === 'C' ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white';
+          return `<span class="px-1.5 py-0.2 rounded text-[10px] font-black ${bg}">${isSpecial}${rankLabel(c.rank)}</span>`;
+        }).join('')}
+      </div>`;
+    }
+
+    function render() {
+      const stage = document.getElementById('game-stage');
+      if (!stage) return;
+      const legal = (st.turn === 0 && !st.resolving) ? getLegalCards(st.hands[0]) : [];
+
+      stage.innerHTML = `
+        <div class="table-felt flex-1 rounded-3xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+          <!-- Opponents -->
+          <div class="grid grid-cols-3 gap-2 justify-items-center pt-4">
+            ${[1, 2, 3].map(i => renderOpponentSeat(
+              i,
+              `手牌 ${st.hands[i].length} 張`,
+              `預估 ${computeFinalScore(st.collected[i]).total} 分`,
+              st.turn === i && !st.resolving,
+              st.bubbles[i],
+              renderMiniCollected(st.collected[i])
+            )).join('')}
+          </div>
+
+          <!-- Center Current Trick -->
+          <div class="bg-black/25 rounded-2xl p-3 sm:p-4 border-2 border-emerald-300/40 flex flex-col items-center">
+            <div class="text-xs font-black text-amber-200 mb-2">
+              第 ${Math.min(13, st.trickNum)} / 13 墩 ${st.leadSuit ? `｜首家花色：${SUIT_MAP[st.leadSuit].sym} ${SUIT_MAP[st.leadSuit].name}` : '｜等待首家出牌'}
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 min-h-[100px] items-center">
+              ${st.trick.length ? st.trick.map(t => {
+                const b = specialBadge(t.card);
+                return `
+                  <div class="flex flex-col items-center gap-1 animate-card">
+                    <span class="text-xs font-black text-white bg-black/40 px-2 py-0.5 rounded-full">${AI_CHARACTERS[t.playerIdx].short}</span>
+                    ${renderCardHTML(t.card, { size: 'sm', badge: b ? b.text : '', badgeClass: b ? b.cls : '' })}
+                  </div>
+                `;
+              }).join('') : `<span class="text-emerald-200/70 font-bold text-sm">等待第一位玩家出牌...</span>`}
+            </div>
+          </div>
+
+          <!-- Status Log -->
+          <div class="bg-black/30 text-amber-100 text-center text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl">
+            ${st.lastLog}
+          </div>
+
+          <!-- Player Hand -->
+          <div class="bg-amber-50/95 rounded-2xl p-3 border-3 border-amber-500">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <div class="font-black text-sm sm:text-base text-slate-900">
+                你的已吃計分：${computeFinalScore(st.collected[0]).total} 分
+              </div>
+              <div class="flex flex-wrap gap-1">
+                ${st.collected[0].length ? st.collected[0].map(c => {
+                  const b = specialBadge(c);
+                  return `<span class="px-1.5 py-0.5 rounded text-xs font-black ${b.cls}">${SUIT_MAP[c.suit].sym}${rankLabel(c.rank)} (${b.text})</span>`;
+                }).join('') : '<span class="text-xs font-bold text-slate-500">目前未吃進任何計分牌</span>'}
+              </div>
+            </div>
+            <div class="hand-row">
+              ${st.hands[0].map((c, idx) => {
+                const ok = legal.includes(c);
+                const b = specialBadge(c);
+                return renderCardHTML(c, {
+                  playable: ok,
+                  disabled: !ok,
+                  badge: b ? b.text : '',
+                  badgeClass: b ? b.cls : '',
+                  onclick: `GameGongZhu.playerClickCard(${idx})`
+                });
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return { init, playerClickCard };
+  })();
+
+
+  /* ============================================================================
+     GAME 5: 大老二 (王者島)
+     ============================================================================ */
+  const GameBigTwo = (() => {
+    let st = {};
+    let hintCycleIdx = 0;
+
+    // Big Two rank order: 3=0, 4=1, ..., K=10, A=11, 2=12
+    function btRank(r) {
+      if (r === 2) return 12;
+      if (r === 1) return 11;
+      return r - 3;
+    }
+    function btSuit(s) { return SUIT_MAP[s].order; } // C=0, D=1, H=2, S=3
+    function btCardVal(c) { return btRank(c.rank) * 4 + btSuit(c.suit); }
+
+    // Evaluate 1, 2, or 5-card Big Two combo
+    // Returns { type, name, level, keyVal, cards } or null
+    function evaluateCombo(cards) {
+      const n = cards.length;
+      if (n === 1) {
+        return { type: 'single', name: '單張', level: 0, keyVal: btCardVal(cards[0]), cards };
+      }
+      if (n === 2) {
+        if (cards[0].rank !== cards[1].rank) return null;
+        const maxVal = Math.max(btCardVal(cards[0]), btCardVal(cards[1]));
+        return { type: 'pair', name: '對子', level: 0, keyVal: maxVal, cards };
+      }
+      if (n === 5) {
+        const byRankCount = {};
+        cards.forEach(c => { byRankCount[c.rank] = (byRankCount[c.rank] || 0) + 1; });
+        const counts = Object.entries(byRankCount).map(([r, cnt]) => ({ rank: parseInt(r, 10), cnt }))
+          .sort((a, b) => b.cnt - a.cnt || btRank(b.rank) - btRank(a.rank));
+
+        const isFlush = cards.every(c => c.suit === cards[0].suit);
+
+        // Straight check: 23456 highest (rankScore=100), A2345 second (rankScore=99), 10JQKA (10), 910JQK (9), ..., 34567 (3)
+        // Note: JQKA2 is NOT a straight!
+        const rankSet = new Set(cards.map(c => c.rank));
+        let straightScore = -1;
+        let straightTieSuit = 0;
+
+        if (rankSet.size === 5) {
+          const has = (...rs) => rs.every(r => rankSet.has(r));
+          if (has(2, 3, 4, 5, 6)) {
+            straightScore = 100;
+            straightTieSuit = btSuit(cards.find(c => c.rank === 2).suit);
+          } else if (has(1, 2, 3, 4, 5)) {
+            straightScore = 99;
+            straightTieSuit = btSuit(cards.find(c => c.rank === 2).suit);
+          } else if (has(10, 11, 12, 13, 1)) {
+            straightScore = 14;
+            straightTieSuit = btSuit(cards.find(c => c.rank === 1).suit);
+          } else {
+            const sortedAsc = [...cards].sort((a, b) => a.rank - b.rank);
+            // Normal straight 3..13 (must not wrap with 1 or 2 here)
+            if (sortedAsc[0].rank >= 3 && sortedAsc[4].rank - sortedAsc[0].rank === 4) {
+              straightScore = sortedAsc[4].rank;
+              straightTieSuit = btSuit(sortedAsc[4].suit);
+            }
+          }
+        }
+
+        const isStraight = straightScore > 0;
+
+        if (isStraight && isFlush) {
+          return { type: 'five', name: '同花順', level: 5, keyVal: straightScore * 4 + straightTieSuit, cards };
+        }
+        if (counts[0].cnt === 4) {
+          return { type: 'five', name: '鐵支 (4+1)', level: 4, keyVal: btRank(counts[0].rank), cards };
+        }
+        if (counts[0].cnt === 3 && counts[1].cnt === 2) {
+          return { type: 'five', name: '葫蘆', level: 3, keyVal: btRank(counts[0].rank), cards };
+        }
+        // 依照修正規則：大老二不包含「同花」牌型！
+        if (isStraight) {
+          return { type: 'five', name: '順子', level: 1, keyVal: straightScore * 4 + straightTieSuit, cards };
+        }
+      }
+      return null;
+    }
+
+    function beats(candidate, prev) {
+      if (!candidate) return false;
+      if (!prev) return true;
+      if (candidate.type !== prev.type) return false;
+      if (candidate.type === 'five') {
+        if (candidate.level !== prev.level) return candidate.level > prev.level;
+        return candidate.keyVal > prev.keyVal;
+      }
+      return candidate.keyVal > prev.keyVal;
+    }
+
+    // Generate all valid plays from hand (for AI & Player Hint button!)
+    function findValidPlays(hand, prevCombo, mustIncludeClub3) {
+      const res = [];
+      const hasClub3 = cards => cards.some(c => c.suit === 'C' && c.rank === 3);
+
+      // Helper to add if valid
+      const tryAdd = cards => {
+        if (mustIncludeClub3 && !hasClub3(cards)) return;
+        const ev = evaluateCombo(cards);
+        if (ev && beats(ev, prevCombo)) res.push(ev);
+      };
+
+      // Singles
+      if (!prevCombo || prevCombo.type === 'single') {
+        hand.forEach(c => tryAdd([c]));
+      }
+
+      // Pairs
+      if (!prevCombo || prevCombo.type === 'pair') {
+        for (let i = 0; i < hand.length; i++) {
+          for (let j = i + 1; j < hand.length; j++) {
+            if (hand[i].rank === hand[j].rank) tryAdd([hand[i], hand[j]]);
+          }
+        }
+      }
+
+      // 5-card hands (bounded smart generation so it's instant even with 13 cards!)
+      if ((!prevCombo || prevCombo.type === 'five') && hand.length >= 5) {
+        const byRank = {};
+        const bySuit = { S: [], H: [], D: [], C: [] };
+        hand.forEach(c => {
+          (byRank[c.rank] = byRank[c.rank] || []).push(c);
+          bySuit[c.suit].push(c);
+        });
+
+        const seenKeys = new Set();
+        const tryAdd5 = cards => {
+          const k = cards.map(c => c.id).sort().join('|');
+          if (seenKeys.has(k)) return;
+          seenKeys.add(k);
+          tryAdd(cards);
+        };
+
+        // 1. Straights & Straight Flushes
+        const straightPatterns = [
+          [3,4,5,6,7],[4,5,6,7,8],[5,6,7,8,9],[6,7,8,9,10],[7,8,9,10,11],
+          [8,9,10,11,12],[9,10,11,12,13],[10,11,12,13,1],[1,2,3,4,5],[2,3,4,5,6]
+        ];
+        for (const pat of straightPatterns) {
+          if (pat.every(r => byRank[r] && byRank[r].length > 0)) {
+            // Check straight flush first
+            for (const s of ['C','D','H','S']) {
+              const sf = pat.map(r => byRank[r].find(c => c.suit === s)).filter(Boolean);
+              if (sf.length === 5) tryAdd5(sf);
+            }
+            // Also pick lowest-suit combo & club3 combo if applicable
+            const base = pat.map(r => byRank[r][0]);
+            tryAdd5(base);
+            if (mustIncludeClub3 && pat.includes(3)) {
+              const c3 = byRank[3].find(c => c.suit === 'C');
+              if (c3) tryAdd5(pat.map(r => r === 3 ? c3 : byRank[r][0]));
+            }
+            // Highest-suit version for beating
+            const high = pat.map(r => byRank[r][byRank[r].length - 1]);
+            tryAdd5(high);
+          }
+        }
+
+        // 2. Full Houses (不含同花牌型)
+        const triples = Object.values(byRank).filter(g => g.length >= 3);
+        const pairs = Object.values(byRank).filter(g => g.length >= 2);
+        for (const tr of triples) {
+          for (const pr of pairs) {
+            if (tr[0].rank === pr[0].rank) continue;
+            tryAdd5([...tr.slice(0, 3), ...pr.slice(0, 2)]);
+          }
+        }
+
+        // 4. Four of a kind (4+1)
+        const quads = Object.values(byRank).filter(g => g.length === 4);
+        for (const q of quads) {
+          const kicker = hand.find(c => c.rank !== q[0].rank);
+          if (kicker) tryAdd5([...q, kicker]);
+        }
+      }
+
+      // Sort weakest to strongest
+      res.sort((a, b) => a.cards.length - b.cards.length || a.level - b.level || a.keyVal - b.keyVal);
+      return res;
+    }
+
+    function init() {
+      TimerMgr.clearAll();
+      const deck = shuffleDeck(createDeck());
+      const hands = [deck.slice(0, 13), deck.slice(13, 26), deck.slice(26, 39), deck.slice(39, 52)];
+      hands.forEach(h => h.sort((a, b) => btCardVal(a) - btCardVal(b)));
+
+      let starter = 0;
+      for (let i = 0; i < 4; i++) {
+        if (hands[i].some(c => c.suit === 'C' && c.rank === 3)) { starter = i; break; }
+      }
+
+      st = {
+        hands,
+        turn: starter,
+        lastPlay: null, // { playerIdx, combo }
+        passCount: 0,
+        isFirstPlayOfGame: true,
+        selectedIds: new Set(),
+        lastLog: `持有梅花 3 (♣3) 的 ${AI_CHARACTERS[starter].name} 優先出牌！`,
+        bubbles: ['', '', '', ''],
+        gameOver: false
+      };
+      hintCycleIdx = 0;
+
+      // Check 一條龍 (Dragon: all 13 distinct ranks)
+      for (let i = 0; i < 4; i++) {
+        const distinct = new Set(hands[i].map(c => c.rank));
+        if (distinct.size === 13) {
+          st.gameOver = true;
+          render();
+          App.showToast(`🐉 天哪！${AI_CHARACTERS[i].name} 拿到傳說中的「一條龍」直接獲勝！`, 'success');
+          TimerMgr.after(() => showResult(i, true), 900);
+          return;
+        }
+      }
+
+      render();
+      runTurn();
+    }
+
+    function setBubble(idx, msg) {
+      st.bubbles[idx] = msg;
+      render();
+      TimerMgr.after(() => {
+        if (st.bubbles[idx] === msg) { st.bubbles[idx] = ''; render(); }
+      }, 2000);
+    }
+
+    function runTurn() {
+      if (st.gameOver) return;
+      hintCycleIdx = 0;
+      if (st.turn === 0) {
+        App.setTurnBanner(
+          st.isFirstPlayOfGame
+            ? '👑 你拿到梅花 3 (♣3)！請出包含 ♣3 的牌型開局'
+            : !st.lastPlay
+              ? '🔥 自由出牌權！可出任意單張、對子或五張牌型'
+              : `👑 輪到你！請壓過 ${AI_CHARACTERS[st.lastPlay.playerIdx].name} 的【${st.lastPlay.combo.name}】或選擇 PASS`,
+          'green'
+        );
+        render();
+      } else {
+        App.setTurnBanner(`⏳ ${AI_CHARACTERS[st.turn].name} 正在思考出牌...`, 'blue');
+        render();
+        TimerMgr.after(() => aiPlay(st.turn), App.aiDelay);
+      }
+    }
+
+    function toggleSelect(cardId) {
+      if (st.gameOver || st.turn !== 0) return;
+      SoundFX.click();
+      if (st.selectedIds.has(cardId)) st.selectedIds.delete(cardId);
+      else if (st.selectedIds.size < 5) st.selectedIds.add(cardId);
+      render();
+    }
+
+    function clearSelection() {
+      SoundFX.click();
+      st.selectedIds.clear();
+      render();
+    }
+
+    function useHint() {
+      if (st.gameOver || st.turn !== 0) return;
+      const prev = st.lastPlay ? st.lastPlay.combo : null;
+      const valid = findValidPlays(st.hands[0], prev, st.isFirstPlayOfGame);
+      if (valid.length === 0) {
+        App.showToast('目前沒有可以壓過上家的牌，建議按 PASS 喔！', 'info');
+        return;
+      }
+      SoundFX.click();
+      const pick = valid[hintCycleIdx % valid.length];
+      hintCycleIdx++;
+      st.selectedIds = new Set(pick.cards.map(c => c.id));
+      render();
+    }
+
+    function playerPlay() {
+      if (st.gameOver || st.turn !== 0) return;
+      const chosen = st.hands[0].filter(c => st.selectedIds.has(c.id));
+      const ev = evaluateCombo(chosen);
+      if (!ev) {
+        const isPlainFlush = chosen.length === 5 && chosen.every(c => c.suit === chosen[0].suit);
+        if (isPlainFlush) {
+          App.showToast('本規則不含「同花」牌型喔！（五張僅支援順子、葫蘆、鐵支、同花順）', 'warn');
+        } else {
+          App.showToast('這不是有效的大老二牌型喔！（支援單張、對子、順子、葫蘆、鐵支、同花順）', 'warn');
+        }
+        return;
+      }
+      if (st.isFirstPlayOfGame && !chosen.some(c => c.suit === 'C' && c.rank === 3)) {
+        App.showToast('首輪出牌必須包含梅花 3 (♣3) 喔！', 'warn');
+        return;
+      }
+      if (st.lastPlay && !beats(ev, st.lastPlay.combo)) {
+        App.showToast(`必須出比上家【${st.lastPlay.combo.name}】更大的同張數牌型喔！`, 'warn');
+        return;
+      }
+      st.selectedIds.clear();
+      executePlay(0, ev);
+    }
+
+    function playerPass() {
+      if (st.gameOver || st.turn !== 0) return;
+      if (!st.lastPlay) {
+        App.showToast('你是本輪自由出牌首家，不能 PASS 喔！', 'warn');
+        return;
+      }
+      st.selectedIds.clear();
+      executePass(0);
+    }
+
+    function aiPlay(pIdx) {
+      const prev = st.lastPlay ? st.lastPlay.combo : null;
+      const valid = findValidPlays(st.hands[pIdx], prev, st.isFirstPlayOfGame);
+      if (valid.length === 0) {
+        executePass(pIdx);
+        return;
+      }
+      // Prefer 5-card combos when leading freely to shed cards fast!
+      let pick = valid[0];
+      if (!prev) {
+        const fives = valid.filter(v => v.type === 'five');
+        const pairs = valid.filter(v => v.type === 'pair');
+        if (fives.length) pick = fives[0];
+        else if (pairs.length && Math.random() < 0.7) pick = pairs[0];
+      }
+      executePlay(pIdx, pick);
+    }
+
+    function executePlay(pIdx, combo) {
+      const idSet = new Set(combo.cards.map(c => c.id));
+      st.hands[pIdx] = st.hands[pIdx].filter(c => !idSet.has(c.id));
+      st.lastPlay = { playerIdx: pIdx, combo };
+      st.passCount = 0;
+      st.isFirstPlayOfGame = false;
+      SoundFX.cardPlay();
+      if (combo.level >= 3) SoundFX.success();
+
+      st.lastLog = `🔥 ${AI_CHARACTERS[pIdx].name} 打出【${combo.name}】：${combo.cards.map(c => SUIT_MAP[c.suit].sym + rankLabel(c.rank)).join(' ')}`;
+      if (pIdx > 0) {
+        if (combo.level >= 3) setBubble(pIdx, `接招吧！超強${combo.name}！`);
+        else if (st.hands[pIdx].length <= 2) setBubble(pIdx, `只剩 ${st.hands[pIdx].length} 張，我要贏啦！`);
+      }
+
+      if (st.hands[pIdx].length === 0) {
+        st.gameOver = true;
+        render();
+        TimerMgr.after(() => showResult(pIdx, false), 700);
+        return;
+      }
+
+      st.turn = (pIdx + 1) % 4;
+      render();
+      runTurn();
+    }
+
+    function executePass(pIdx) {
+      SoundFX.click();
+      st.passCount++;
+      st.lastLog = `⏭️ ${AI_CHARACTERS[pIdx].name} 選擇 PASS`;
+      if (pIdx > 0) setBubble(pIdx, '這手太大，我先 PASS！');
+
+      if (st.passCount >= 3) {
+        const leader = st.lastPlay.playerIdx;
+        st.lastPlay = null;
+        st.passCount = 0;
+        st.turn = leader;
+        st.lastLog = `✨ 三家皆 PASS！由 ${AI_CHARACTERS[leader].name} 獲得自由出牌權！`;
+      } else {
+        st.turn = (pIdx + 1) % 4;
+      }
+      render();
+      runTurn();
+    }
+
+    function showResult(winnerIdx, isDragon) {
+      const won = winnerIdx === 0;
+      const rows = [0, 1, 2, 3].map(i => {
+        const rem = st.hands[i].length;
+        const hasTwo = st.hands[i].some(c => c.rank === 2);
+        const over10 = rem > 10;
+        let penalty = rem * 10;
+        let multTags = [];
+        if (rem > 0) {
+          if (over10) {
+            penalty *= 2;
+            multTags.push('超過10張×2');
+          }
+          if (hasTwo) {
+            penalty *= 2;
+            multTags.push('留有老二×2');
+          }
+        }
+        return { idx: i, rem, penalty, multTags };
+      }).sort((a, b) => a.penalty - b.penalty);
+
+      const myRow = rows.find(r => r.idx === 0);
+      const stars = won ? 3 : (myRow.rem <= 3 ? 1 : 0);
+
+      const detailsHTML = rows.map((r, rank) => `
+        <div class="flex justify-between items-center py-2.5 border-b border-amber-100 last:border-0 font-bold">
+          <div>
+            <span>${rank === 0 ? '👑' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : '💸'} ${AI_CHARACTERS[r.idx].name}</span>
+            ${r.multTags.length ? `<span class="ml-1 text-xs px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">${r.multTags.join('・')}</span>` : ''}
+          </div>
+          <span class="${r.penalty === 0 ? 'text-emerald-600' : 'text-rose-600'} font-black">
+            ${r.penalty === 0 ? (isDragon ? '🐉 一條龍獲勝！' : '🏆 勝出 (0分)') : `剩 ${r.rem} 張 (-${r.penalty} 分)`}
+          </span>
+        </div>
+      `).join('');
+
+      App.showGameOverModal({
+        gameId: 'bigtwo',
+        won,
+        stars,
+        headline: isDragon ? `🐉 ${AI_CHARACTERS[winnerIdx].name} 一條龍秒殺！` : won ? '👑 王者島大老二稱霸！' : `${AI_CHARACTERS[winnerIdx].name} 率先出完手牌！`,
+        subtitle: won ? '出牌節奏完美，成功清空所有手牌！' : `你剩餘 ${myRow.rem} 張，扣 ${myRow.penalty} 分`,
+        detailsHTML,
+        bestText: won ? '奪下王者冠軍' : `剩 ${myRow.rem} 張`
+      });
+    }
+
+    function render() {
+      const stage = document.getElementById('game-stage');
+      if (!stage) return;
+
+      const selectedCards = st.hands[0].filter(c => st.selectedIds.has(c.id));
+      const previewCombo = evaluateCombo(selectedCards);
+      const club3Ok = !st.isFirstPlayOfGame || selectedCards.some(c => c.suit === 'C' && c.rank === 3);
+      const canBeat = previewCombo && club3Ok && beats(previewCombo, st.lastPlay ? st.lastPlay.combo : null);
+
+      let statusPill = '請點選 1、2 或 5 張牌組成牌型';
+      let pillCls = 'bg-slate-200 text-slate-700';
+      if (selectedCards.length > 0) {
+        const isPlainFlush = selectedCards.length === 5 && selectedCards.every(c => c.suit === selectedCards[0].suit);
+        if (!previewCombo) {
+          statusPill = isPlainFlush
+            ? '❌ 本規則不含「同花」牌型（請改組順子、葫蘆、鐵支或同花順）'
+            : `❌ 已選 ${selectedCards.length} 張（尚未形成合法牌型）`;
+          pillCls = 'bg-rose-100 text-rose-700';
+        } else if (!club3Ok) {
+          statusPill = `⚠️ ${previewCombo.name}（首輪必須包含 ♣3）`;
+          pillCls = 'bg-amber-100 text-amber-800';
+        } else if (!canBeat) {
+          statusPill = `⚠️ ${previewCombo.name}（不夠大或張數不符上家）`;
+          pillCls = 'bg-amber-100 text-amber-800';
+        } else {
+          statusPill = `✅ ${previewCombo.name}（可立即出牌！）`;
+          pillCls = 'bg-emerald-100 text-emerald-800';
+        }
+      }
+
+      stage.innerHTML = `
+        <div class="table-felt flex-1 rounded-3xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+          <!-- Opponents -->
+          <div class="grid grid-cols-3 gap-2 justify-items-center pt-4">
+            ${[1, 2, 3].map(i => renderOpponentSeat(
+              i,
+              `剩餘 ${st.hands[i].length} 張`,
+              st.hands[i].length <= 2 ? '⚠️ 聽牌警報！' : '',
+              st.turn === i,
+              st.bubbles[i]
+            )).join('')}
+          </div>
+
+          <!-- Center Last Play Zone -->
+          <div class="bg-black/25 rounded-2xl p-3 sm:p-5 border-2 border-emerald-300/40 flex flex-col items-center justify-center min-h-[145px]">
+            ${st.lastPlay ? `
+              <div class="text-xs sm:text-sm font-black text-amber-200 mb-2">
+                ${AI_CHARACTERS[st.lastPlay.playerIdx].name} 打出【${st.lastPlay.combo.name}】
+              </div>
+              <div class="flex flex-wrap justify-center gap-1.5 sm:gap-2">
+                ${st.lastPlay.combo.cards.map(c => renderCardHTML(c, { size: 'sm', animate: true })).join('')}
+              </div>
+            ` : `
+              <div class="text-emerald-100 font-black text-base sm:text-lg">👑 自由出牌區 — 桌面目前清空！</div>
+            `}
+          </div>
+
+          <!-- Log -->
+          <div class="bg-black/30 text-amber-100 text-center text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl">
+            ${st.lastLog}
+          </div>
+
+          <!-- Player Hand & Controls -->
+          <div class="bg-amber-50/95 rounded-2xl p-3 border-3 border-amber-500">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="px-3 py-1 rounded-full text-xs sm:text-sm font-black ${pillCls}">${statusPill}</span>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="GameBigTwo.useHint()" ${st.turn === 0 && !st.gameOver ? '' : 'disabled'} class="arcade-btn bg-sky-500 text-white rounded-xl px-3 py-1.5 text-xs sm:text-sm font-black">💡 幫我提示</button>
+                <button onclick="GameBigTwo.clearSelection()" ${selectedCards.length ? '' : 'disabled'} class="arcade-btn bg-slate-500 text-white rounded-xl px-3 py-1.5 text-xs sm:text-sm font-black">↩️ 重選</button>
+                <button onclick="GameBigTwo.playerPass()" ${st.turn === 0 && st.lastPlay && !st.gameOver ? '' : 'disabled'} class="arcade-btn bg-amber-500 text-white rounded-xl px-3.5 py-1.5 text-xs sm:text-sm font-black">⏭️ PASS</button>
+                <button onclick="GameBigTwo.playerPlay()" ${st.turn === 0 && canBeat && !st.gameOver ? '' : 'disabled'} class="arcade-btn bg-emerald-600 text-white rounded-xl px-5 py-1.5 text-sm sm:text-base font-black">🔥 出牌！</button>
+              </div>
+            </div>
+            <div class="hand-row">
+              ${st.hands[0].map(c => renderCardHTML(c, {
+                selectable: st.turn === 0,
+                selected: st.selectedIds.has(c.id),
+                disabled: st.turn !== 0,
+                badge: c.rank === 2 ? '老二' : (st.isFirstPlayOfGame && c.suit === 'C' && c.rank === 3) ? '必出' : '',
+                badgeClass: c.rank === 2 ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white',
+                onclick: `GameBigTwo.toggleSelect('${c.id}')`
+              })).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return { init, toggleSelect, clearSelection, useHint, playerPlay, playerPass };
+  })();
+
+
+  /* ============================================================================
+     GAME 6: 吹牛 (心理島)
+     ============================================================================ */
+  const GameBluff = (() => {
+    let st = {};
+    const WILD_RANKS = [11, 12, 13]; // J, Q, K are wildcards!
+
+    function isWild(card) { return WILD_RANKS.includes(card.rank); }
+    function isTruthCard(card, declaredRank) { return card.rank === declaredRank || isWild(card); }
+
+    function discardFourOfAKind(pIdx) {
+      const counts = {};
+      st.hands[pIdx].forEach(c => { counts[c.rank] = (counts[c.rank] || 0) + 1; });
+      const removed = [];
+      for (const [rStr, cnt] of Object.entries(counts)) {
+        if (cnt === 4) {
+          const r = parseInt(rStr, 10);
+          removed.push(r);
+          st.hands[pIdx] = st.hands[pIdx].filter(c => c.rank !== r);
+          st.discardedSets[pIdx].push(r);
+        }
+      }
+      if (removed.length) {
+        App.showToast(`✨ ${AI_CHARACTERS[pIdx].name} 集滿四張 ${removed.map(rankLabel).join('、')}，自動丟到一旁！`, 'info');
+      }
+    }
+
+    function sortHand(h) {
+      h.sort((a, b) => a.rank - b.rank || SUIT_MAP[a.suit].order - SUIT_MAP[b.suit].order);
+    }
+
+    function init() {
+      TimerMgr.clearAll();
+      const deck = shuffleDeck(createDeck());
+      const hands = [deck.slice(0, 13), deck.slice(13, 26), deck.slice(26, 39), deck.slice(39, 52)];
+      hands.forEach(sortHand);
+
+      // Starter: holder of Diamond 3 (♦3)
+      let starter = 0;
+      for (let i = 0; i < 4; i++) {
+        if (hands[i].some(c => c.suit === 'D' && c.rank === 3)) { starter = i; break; }
+      }
+
+      st = {
+        hands,
+        discardedSets: [[], [], [], []],
+        pile: [], // all face-down cards on table in current round
+        lastPlay: null, // { playerIdx, cards, count }
+        declaredRank: null, // 1..10
+        chosenRankForLead: 3, // UI selector when player is leading
+        passChain: [], // player indices who passed since lastPlay
+        turn: starter,
+        selectedIds: new Set(),
+        revealing: null, // { challenger, target, cards, declaredRank, caught }
+        lastLog: `持有方塊 3 (♦3) 的 ${AI_CHARACTERS[starter].name} 先開局！記住：J、Q、K 都是萬用王牌喔！`,
+        bubbles: ['', '', '', ''],
+        bluffsCaught: 0,
+        gameOver: false
+      };
+
+      // Initial check for 4-of-a-kind
+      for (let i = 0; i < 4; i++) discardFourOfAKind(i);
+
+      render();
+      runTurn();
+    }
+
+    function setBubble(idx, msg) {
+      st.bubbles[idx] = msg;
+      render();
+      TimerMgr.after(() => {
+        if (st.bubbles[idx] === msg) { st.bubbles[idx] = ''; render(); }
+      }, 2100);
+    }
+
+    function checkImmediateWinner() {
+      // Only someone whose hand is empty AND is NOT currently waiting to be challenged
+      for (let i = 0; i < 4; i++) {
+        if (st.hands[i].length === 0 && (!st.lastPlay || st.lastPlay.playerIdx !== i)) {
+          st.gameOver = true;
+          render();
+          TimerMgr.after(() => showResult(i), 600);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function runTurn() {
+      if (st.gameOver || st.revealing) return;
+      if (checkImmediateWinner()) return;
+
+      // Check if player's turn
+      if (st.turn === 0) {
+        if (!st.lastPlay) {
+          // Pick sensible default declared rank from player's hand
+          const nonWild = st.hands[0].find(c => !isWild(c));
+          if (nonWild) st.chosenRankForLead = nonWild.rank;
+          App.setTurnBanner('🎭 輪你開新一輪！選擇 1~4 張牌並宣告點數（可真出或吹牛！）', 'green');
+        } else {
+          const lastEmpty = st.hands[st.lastPlay.playerIdx].length === 0;
+          App.setTurnBanner(
+            lastEmpty
+              ? `🚨 ${AI_CHARACTERS[st.lastPlay.playerIdx].name} 出完最後的牌了！要喊【抓！】還是放過 (PASS)？`
+              : `🎭 本輪宣告【${rankLabel(st.declaredRank)}】！你可以加牌吹牛、PASS 或抓 ${AI_CHARACTERS[st.lastPlay.playerIdx].name}！`,
+            lastEmpty ? 'red' : 'purple'
+          );
+        }
+        render();
+      } else {
+        App.setTurnBanner(`⏳ ${AI_CHARACTERS[st.turn].name} 正在觀察大家表情...`, 'blue');
+        render();
+        TimerMgr.after(() => aiAct(st.turn), App.aiDelay);
+      }
+    }
+
+    function toggleSelect(cardId) {
+      if (st.gameOver || st.revealing || st.turn !== 0) return;
+      SoundFX.click();
+      const maxSelect = !st.lastPlay ? 3 : 8; // 首出 1~3 張，跟牌含王牌最多 8 張
+      if (st.selectedIds.has(cardId)) st.selectedIds.delete(cardId);
+      else if (st.selectedIds.size < maxSelect) st.selectedIds.add(cardId);
+      else App.showToast(!st.lastPlay ? '首家開局最多只能出 3 張牌喔！' : '單次加牌最多 8 張！', 'warn');
+      render();
+    }
+
+    function setLeadRank(r) {
+      SoundFX.click();
+      st.chosenRankForLead = r;
+      render();
+    }
+
+    function playerPlayCards() {
+      if (st.gameOver || st.revealing || st.turn !== 0) return;
+      if (st.lastPlay && st.hands[st.lastPlay.playerIdx].length === 0) {
+        App.showToast('上家已出完最後一張牌，你只能選擇「抓！」或「PASS」喔！', 'warn');
+        return;
+      }
+      const chosen = st.hands[0].filter(c => st.selectedIds.has(c.id));
+      const maxSelect = !st.lastPlay ? 3 : 8;
+      if (chosen.length < 1 || chosen.length > maxSelect) {
+        App.showToast(!st.lastPlay ? '首家開局請選擇 1 到 3 張手牌蓋上！' : '加牌請選擇 1 到 8 張手牌蓋上！', 'warn');
+        return;
+      }
+      const targetRank = st.lastPlay ? st.declaredRank : st.chosenRankForLead;
+      st.selectedIds.clear();
+      executePlaceCards(0, chosen, targetRank);
+    }
+
+    function playerPass() {
+      if (st.gameOver || st.revealing || st.turn !== 0 || !st.lastPlay) return;
+      st.selectedIds.clear();
+      executePass(0);
+    }
+
+    function playerChallenge() {
+      if (st.gameOver || st.revealing || st.turn !== 0 || !st.lastPlay) return;
+      st.selectedIds.clear();
+      executeChallenge(0);
+    }
+
+    function aiAct(pIdx) {
+      const hand = st.hands[pIdx];
+      if (!st.lastPlay) {
+        // AI starts a new round
+        const groups = {};
+        hand.forEach(c => {
+          if (!isWild(c)) (groups[c.rank] = groups[c.rank] || []).push(c);
+        });
+        const sortedGroups = Object.entries(groups).sort((a, b) => b[1].length - a[1].length);
+        let declared = sortedGroups.length ? parseInt(sortedGroups[0][0], 10) : 3;
+        let toPlay = sortedGroups.length ? sortedGroups[0][1].slice(0, 3) : hand.slice(0, Math.min(2, hand.length));
+        // Occasional bluff on lead
+        if (Math.random() < 0.22 && hand.length > 2) {
+          toPlay = hand.slice(0, Math.min(2, hand.length));
+        }
+        executePlaceCards(pIdx, toPlay, declared);
+        return;
+      }
+
+      // Following round: decide Catch vs Add vs Pass
+      const targetIdx = st.lastPlay.playerIdx;
+      const targetEmpty = hand.length > 0 && st.hands[targetIdx].length === 0;
+      const mySameCount = hand.filter(c => c.rank === st.declaredRank).length;
+      const suspicious = (st.lastPlay.count + mySameCount > 4) || (st.lastPlay.count >= 3 && Math.random() < 0.55);
+
+      // Must challenge if opponent just emptied hand (high chance!)
+      if (targetEmpty) {
+        if (suspicious || Math.random() < 0.65) {
+          executeChallenge(pIdx);
+        } else {
+          executePass(pIdx);
+        }
+        return;
+      }
+
+      // Challenge probability
+      const challengeProb = suspicious ? 0.68 : (pIdx === 3 ? 0.24 : 0.16);
+      if (Math.random() < challengeProb) {
+        executeChallenge(pIdx);
+        return;
+      }
+
+      // Check real matching cards or wilds
+      const realMatches = hand.filter(c => c.rank === st.declaredRank);
+      const wilds = hand.filter(isWild);
+
+      if (realMatches.length > 0) {
+        const take = realMatches.slice(0, Math.min(3, realMatches.length));
+        if (wilds.length > 0 && Math.random() < 0.35 && take.length < 4) take.push(wilds[0]);
+        executePlaceCards(pIdx, take, st.declaredRank);
+      } else if (wilds.length > 0 && Math.random() < 0.55) {
+        executePlaceCards(pIdx, [wilds[0]], st.declaredRank);
+      } else if (Math.random() < (pIdx === 3 ? 0.45 : 0.28)) {
+        // Bold bluff!
+        const cnt = Math.min(hand.length, Math.random() < 0.7 ? 1 : 2);
+        executePlaceCards(pIdx, hand.slice(0, cnt), st.declaredRank);
+      } else {
+        executePass(pIdx);
+      }
+    }
+
+    function executePlaceCards(pIdx, cards, rank) {
+      const ids = new Set(cards.map(c => c.id));
+      st.hands[pIdx] = st.hands[pIdx].filter(c => !ids.has(c.id));
+      st.pile.push(...cards);
+      st.declaredRank = rank;
+      st.lastPlay = { playerIdx: pIdx, cards, count: cards.length };
+      st.passChain = [];
+      SoundFX.cardPlay();
+
+      st.lastLog = `🃏 ${AI_CHARACTERS[pIdx].name} 蓋下 ${cards.length} 張牌，宣告：「${cards.length} 張 ${rankLabel(rank)}」！`;
+      if (pIdx > 0) {
+        setBubble(pIdx, `我出 ${cards.length} 張 ${rankLabel(rank)}，信不信由你！`);
+      }
+
+      st.turn = (pIdx + 1) % 4;
+      render();
+      runTurn();
+    }
+
+    function executePass(pIdx) {
+      SoundFX.click();
+      if (!st.passChain.includes(pIdx)) st.passChain.push(pIdx);
+      st.lastLog = `⏭️ ${AI_CHARACTERS[pIdx].name} 選擇 PASS`;
+      if (pIdx > 0) setBubble(pIdx, '嗯...這張我先 PASS 觀望！');
+
+      // Check if all other 3 players passed
+      if (st.passChain.length >= 3) {
+        const lastPlayer = st.lastPlay.playerIdx;
+        // If lastPlayer emptied hand and everyone passed -> they WIN!
+        if (st.hands[lastPlayer].length === 0) {
+          st.gameOver = true;
+          render();
+          TimerMgr.after(() => showResult(lastPlayer), 600);
+          return;
+        }
+        // First passer starts new round cleanly
+        const newLeader = st.passChain[0];
+        st.pile = [];
+        st.lastPlay = null;
+        st.declaredRank = null;
+        st.passChain = [];
+        st.turn = newLeader;
+        st.lastLog = `🔄 全員 PASS！桌上蓋牌收起，由第一位 PASS 的 ${AI_CHARACTERS[newLeader].name} 換新點數開局！`;
+        render();
+        runTurn();
+        return;
+      }
+
+      st.turn = (pIdx + 1) % 4;
+      // Skip the lastPlay player if somehow reached
+      if (st.lastPlay && st.turn === st.lastPlay.playerIdx) {
+        st.turn = (st.turn + 1) % 4;
+      }
+      render();
+      runTurn();
+    }
+
+    function executeChallenge(challengerIdx) {
+      const targetIdx = st.lastPlay.playerIdx;
+      const cards = st.lastPlay.cards;
+      const declared = st.declaredRank;
+      const isBluff = cards.some(c => !isTruthCard(c, declared));
+
+      SoundFX.reveal();
+      st.revealing = { challenger: challengerIdx, target: targetIdx, cards, declared, isBluff };
+      App.setTurnBanner(`🔍 ${AI_CHARACTERS[challengerIdx].name} 大喊「抓！」正在翻開 ${AI_CHARACTERS[targetIdx].name} 的蓋牌...`, 'red');
+      if (challengerIdx > 0) setBubble(challengerIdx, '抓到了！我覺得你在吹牛！');
+      render();
+
+      TimerMgr.after(() => {
+        const pileCount = st.pile.length;
+        if (isBluff) {
+          // Bluffer caught!
+          if (challengerIdx === 0) st.bluffsCaught++;
+          SoundFX.success();
+          st.hands[targetIdx].push(...st.pile);
+          sortHand(st.hands[targetIdx]);
+          discardFourOfAKind(targetIdx);
+          st.lastLog = `💥 抓包成功！${AI_CHARACTERS[targetIdx].name} 真的在吹牛，收回桌上 ${pileCount} 張牌！由 ${AI_CHARACTERS[challengerIdx].name} 開新一輪！`;
+          if (targetIdx > 0) setBubble(targetIdx, '哎呀被看穿了，全收回去...');
+          st.turn = challengerIdx;
+        } else {
+          // Honest! Challenger takes pile!
+          SoundFX.fail();
+          st.hands[challengerIdx].push(...st.pile);
+          sortHand(st.hands[challengerIdx]);
+          discardFourOfAKind(challengerIdx);
+          st.lastLog = `😇 沒說謊！全部符合 ${rankLabel(declared)}（含王牌），${AI_CHARACTERS[challengerIdx].name} 收回桌上 ${pileCount} 張牌！`;
+          if (targetIdx > 0) setBubble(targetIdx, '哈哈我超誠實的，桌上的牌送你囉！');
+          st.turn = targetIdx;
+        }
+
+        st.pile = [];
+        st.lastPlay = null;
+        st.declaredRank = null;
+        st.passChain = [];
+        st.revealing = null;
+
+        // Check if honest target now won with 0 cards
+        if (st.hands[targetIdx].length === 0) {
+          st.gameOver = true;
+          render();
+          TimerMgr.after(() => showResult(targetIdx), 700);
+          return;
+        }
+
+        render();
+        runTurn();
+      }, 2100);
+    }
+
+    function showResult(winnerIdx) {
+      const won = winnerIdx === 0;
+      const stars = won ? (st.bluffsCaught >= 2 ? 3 : 2) : (st.bluffsCaught >= 2 ? 1 : 0);
+      const rows = [0, 1, 2, 3].sort((a, b) => st.hands[a].length - st.hands[b].length).map((i, rank) => `
+        <div class="flex justify-between items-center py-2 border-b border-amber-100 last:border-0 font-bold">
+          <span>${rank === 0 ? '🏆' : rank === 1 ? '🥈' : rank === 2 ? '🥉' : '🎭'} ${AI_CHARACTERS[i].name}</span>
+          <span class="text-pink-700">剩餘 ${st.hands[i].length} 張 ${st.discardedSets[i].length ? `（已消 ${st.discardedSets[i].length} 組四條）` : ''}</span>
+        </div>
+      `).join('');
+
+      App.showGameOverModal({
+        gameId: 'bluff',
+        won,
+        stars,
+        headline: won ? '🎭 心理島吹牛影帝！' : `${AI_CHARACTERS[winnerIdx].name} 率先出完手牌！`,
+        subtitle: `本局成功抓包對手吹牛 ${st.bluffsCaught} 次！`,
+        detailsHTML: rows,
+        bestText: won ? `成功抓包 ${st.bluffsCaught} 次` : `剩餘 ${st.hands[0].length} 張`
+      });
+    }
+
+    function render() {
+      const stage = document.getElementById('game-stage');
+      if (!stage) return;
+
+      const isLead = st.turn === 0 && !st.lastPlay && !st.revealing;
+      const canAdd = st.turn === 0 && !st.revealing && (!st.lastPlay || st.hands[st.lastPlay.playerIdx].length > 0);
+      const canCatch = st.turn === 0 && !st.revealing && !!st.lastPlay;
+
+      stage.innerHTML = `
+        <div class="table-felt flex-1 rounded-3xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+          <!-- Opponents -->
+          <div class="grid grid-cols-3 gap-2 justify-items-center pt-4">
+            ${[1, 2, 3].map(i => renderOpponentSeat(
+              i,
+              `手牌 ${st.hands[i].length} 張`,
+              st.discardedSets[i].length ? `已消四條: ${st.discardedSets[i].map(rankLabel).join(',')}` : 'J/Q/K 為王牌',
+              st.turn === i && !st.revealing,
+              st.bubbles[i]
+            )).join('')}
+          </div>
+
+          <!-- Center Bluff Pile OR Dramatic Reveal Panel -->
+          <div class="bg-black/25 rounded-2xl p-3 sm:p-4 border-2 border-emerald-300/40 flex flex-col items-center justify-center min-h-[155px]">
+            ${st.revealing ? `
+              <div class="text-center space-y-2 animate-pop">
+                <div class="text-base sm:text-xl font-black ${st.revealing.isBluff ? 'text-rose-300' : 'text-emerald-300'}">
+                  ${st.revealing.isBluff ? '💥 吹牛被抓包啦！' : '😇 完全誠實沒說謊！'}
+                  （宣告：${rankLabel(st.revealing.declared)}）
+                </div>
+                <div class="flex flex-wrap justify-center gap-2">
+                  ${st.revealing.cards.map(c => {
+                    const ok = isTruthCard(c, st.revealing.declared);
+                    return renderCardHTML(c, {
+                      size: 'sm',
+                      animate: true,
+                      badge: isWild(c) ? '👑王牌' : ok ? '✓真牌' : '✗假牌',
+                      badgeClass: ok ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'
+                    });
+                  }).join('')}
+                </div>
+              </div>
+            ` : `
+              <div class="flex flex-wrap items-center justify-center gap-5">
+                <div class="text-center">
+                  <div class="text-xs font-black text-amber-200 mb-1">本輪宣告點數</div>
+                  <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 border-3 border-amber-300 flex items-center justify-center text-4xl font-black text-white shadow-lg">
+                    ${st.declaredRank ? rankLabel(st.declaredRank) : '?'}
+                  </div>
+                </div>
+                <div class="text-center">
+                  <div class="text-xs font-black text-amber-200 mb-1.5">桌上蓋牌堆（共 ${st.pile.length} 張）</div>
+                  <div class="flex items-center justify-center -space-x-6 min-h-[82px]">
+                    ${st.pile.length
+                      ? Array.from({ length: Math.min(6, st.pile.length) }).map(() => renderCardHTML(null, { faceDown: true, size: 'sm' })).join('')
+                      : `<span class="text-emerald-200/70 font-bold text-sm px-4">目前無蓋牌</span>`}
+                  </div>
+                  ${st.lastPlay ? `<div class="text-xs font-bold text-amber-100 mt-1">上一手：${AI_CHARACTERS[st.lastPlay.playerIdx].name} 蓋下 ${st.lastPlay.count} 張</div>` : ''}
+                </div>
+              </div>
+            `}
+          </div>
+
+          <!-- Log -->
+          <div class="bg-black/30 text-amber-100 text-center text-xs sm:text-sm font-bold px-3 py-1.5 rounded-xl">
+            ${st.lastLog}
+          </div>
+
+          <!-- Player Controls & Hand -->
+          <div class="bg-amber-50/95 rounded-2xl p-3 border-3 border-amber-500 space-y-2">
+            ${isLead ? `
+              <div class="flex flex-wrap items-center gap-1.5 bg-pink-50 border-2 border-pink-200 rounded-xl p-2">
+                <span class="text-xs sm:text-sm font-black text-pink-900 mr-1">🎯 宣告目標點數：</span>
+                ${[1,2,3,4,5,6,7,8,9,10].map(r => `
+                  <button onclick="GameBluff.setLeadRank(${r})" class="w-8 h-8 rounded-lg text-sm font-black border-2 transition ${st.chosenRankForLead === r ? 'bg-pink-600 text-white border-pink-800 shadow scale-110' : 'bg-white text-slate-700 border-pink-200'}">${rankLabel(r)}</button>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs sm:text-sm font-black text-slate-800">
+                已選 <span class="text-pink-600">${st.selectedIds.size}</span> / ${isLead ? 3 : 8} 張
+                <span class="ml-2 text-amber-700">✨ J・Q・K 為萬用王牌（驗證皆算真牌）</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="GameBluff.playerChallenge()" ${canCatch ? '' : 'disabled'} class="arcade-btn bg-rose-600 text-white rounded-xl px-4 py-1.5 text-sm sm:text-base font-black">🚨 抓！（揭穿吹牛）</button>
+                <button onclick="GameBluff.playerPass()" ${canCatch ? '' : 'disabled'} class="arcade-btn bg-amber-500 text-white rounded-xl px-3.5 py-1.5 text-sm font-black">⏭️ PASS</button>
+                <button onclick="GameBluff.playerPlayCards()" ${canAdd && st.selectedIds.size >= 1 ? '' : 'disabled'} class="arcade-btn bg-emerald-600 text-white rounded-xl px-4 py-1.5 text-sm sm:text-base font-black">
+                  🃏 ${isLead ? `蓋下並喊「${st.selectedIds.size} 張 ${rankLabel(st.chosenRankForLead)}」` : `加牌「${st.selectedIds.size} 張 ${st.declaredRank ? rankLabel(st.declaredRank) : ''}」`}
+                </button>
+              </div>
+            </div>
+
+            <div class="hand-row">
+              ${st.hands[0].map(c => renderCardHTML(c, {
+                selectable: canAdd,
+                selected: st.selectedIds.has(c.id),
+                disabled: !canAdd,
+                badge: isWild(c) ? '👑王牌' : (st.declaredRank && c.rank === st.declaredRank ? '真牌' : ''),
+                badgeClass: isWild(c) ? 'bg-amber-500 text-white' : 'bg-emerald-600 text-white',
+                onclick: `GameBluff.toggleSelect('${c.id}')`
+              })).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    return { init, toggleSelect, setLeadRank, playerPlayCards, playerPass, playerChallenge };
+  })();
+
+  /* ============================================================================
+     BOOTSTRAP APPLICATION
+     ============================================================================ */
+  window.addEventListener('DOMContentLoaded', () => {
+    App.init();
+  });
+  </script>
+</body>
+</html>
